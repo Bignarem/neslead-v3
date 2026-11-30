@@ -1,6 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { z } from "zod";
 import { SamChat } from "@/client/features/sam/SamChat";
+import { nesFeatures } from "@/shared/nes-features";
 
 const samSearchSchema = z.object({
   // Active session id. Omitted until a session is selected/created.
@@ -9,7 +10,7 @@ const samSearchSchema = z.object({
 
 export const Route = createFileRoute("/_app/p/$projectId/sam")({
   beforeLoad: () => {
-    if (import.meta.env.AI_AGENT_ENABLED === "false") {
+    if (!nesFeatures.aiAgent) {
       throw notFound();
     }
   },

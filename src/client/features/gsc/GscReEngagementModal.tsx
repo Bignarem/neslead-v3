@@ -118,8 +118,7 @@ export function GscReEngagementModal({
           </DialogTitle>
           <DialogDescription>
             Bring your real clicks, impressions, and rankings into your
-            dashboard and query them from Claude or Codex over MCP. It never
-            uses credits.
+            dashboard. It never uses credits.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

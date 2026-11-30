@@ -19,7 +19,11 @@ vi.mock("@/db", () => ({ db: testDb.db }));
 vi.mock("@/db/runBatch", () => ({ runBatch: testDb.runBatch }));
 vi.mock("@/server/lib/runtime-env", () => ({
   getOptionalEnvValue: async (name: string) =>
-    name === "BILLING_PROVIDER" ? "autumn" : "dataforseo-key",
+    name === "BILLING_PROVIDER"
+      ? "autumn"
+      : name === "AI_VISIBILITY_ENABLED"
+        ? "true"
+        : "dataforseo-key",
   isHostedServerAuthMode: hosted,
 }));
 vi.mock("@/server/billing/subscription", () => ({

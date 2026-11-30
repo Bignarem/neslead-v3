@@ -1,4 +1,4 @@
-import { createServerFn } from "@tanstack/react-start";
+import { createMiddleware, createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import {
@@ -23,6 +23,8 @@ import {
   setOrganizationInvoiceEmails,
 } from "@/server/billing/invoices";
 import { getOrganizationBillingUsage } from "@/server/billing/usage";
+import { isBillingActive } from "@/server/lib/billing-provider";
+import { AppError } from "@/server/lib/errors";
 import { getPublicOrigin } from "@/server/mcp/public-origin";
 import {
   captureMetaCheckoutStart,
@@ -30,6 +32,18 @@ import {
 } from "@/server/referrals/meta";
 import { requireAuthenticatedContext } from "@/serverFunctions/middleware";
 import { timeZoneSchema } from "@/types/schemas/schedule-time";
+
+// neslead: everything below the account read goes to Autumn or Stripe, so it
+// answers NOT_FOUND while billing is off (src/server/lib/billing-provider.ts).
+// getBillingAccount stays open: with billing off it returns the unmetered
+// account the whole app reads.
+const billingContext = [
+  createMiddleware({ type: "function" }).server(async ({ next }) => {
+    if (!(await isBillingActive())) throw new AppError("NOT_FOUND");
+    return next();
+  }),
+  ...requireAuthenticatedContext,
+] as const;
 
 export const getBillingAccount = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
@@ -39,7 +53,7 @@ export const getBillingAccount = createServerFn({ method: "POST" })
 // the Stripe billing portal.
 
 export const createPlanCheckout = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(billingContext)
   .validator(
     z.object({
       planId: z.enum(CHECKOUT_PLAN_IDS),
@@ -61,7 +75,7 @@ export const createPlanCheckout = createServerFn({ method: "POST" })
 // The click on Subscribe. createPlanCheckout can't report it: the link is made
 // ahead of time, when /subscribe loads.
 export const reportCheckoutStart = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(billingContext)
   .validator(z.object({ planId: z.enum(CHECKOUT_PLAN_IDS) }))
   .handler(({ data }) => {
     captureMetaCheckoutStart(getRequest(), data.planId);
@@ -70,7 +84,7 @@ export const reportCheckoutStart = createServerFn({ method: "POST" })
 const upgradePlanInput = z.object({ planId: z.enum(CHECKOUT_PLAN_IDS) });
 
 export const previewPlanUpgrade = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(billingContext)
   .validator(upgradePlanInput)
   .handler(({ data, context }) =>
     previewOrganizationPlanUpgrade(context, data),
@@ -79,7 +93,7 @@ export const previewPlanUpgrade = createServerFn({ method: "POST" })
 // Charges the saved card at once, unlike the checkouts above: the page shows
 // the preview's charge before the click.
 export const upgradePlan = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(billingContext)
   .validator(upgradePlanInput)
   .handler(({ data, context }) =>
     upgradeOrganizationPlan(context, {
@@ -89,7 +103,7 @@ export const upgradePlan = createServerFn({ method: "POST" })
   );
 
 export const createTopUpCheckout = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(billingContext)
   .validator(
     z.object({
       amountUsd: z.number().int().min(TOP_UP_MIN_USD).max(TOP_UP_MAX_USD),
@@ -107,7 +121,7 @@ export const createTopUpCheckout = createServerFn({ method: "POST" })
 // The threshold is fixed server-side, so the client chooses only the amount
 // and the monthly limit.
 export const setAutoReload = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(billingContext)
   .validator(
     z.union([
       z.object({ enabled: z.literal(false) }),
@@ -117,7 +131,7 @@ export const setAutoReload = createServerFn({ method: "POST" })
   .handler(({ data, context }) => setOrganizationAutoReload(context, data));
 
 export const createBillingPortalSession = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(billingContext)
   .validator(z.object({ returnTo: z.string() }))
   .handler(({ data, context }) =>
     createBillingPortalUrl(context, {
@@ -127,18 +141,18 @@ export const createBillingPortalSession = createServerFn({ method: "POST" })
   );
 
 export const listBillingInvoices = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(billingContext)
   .handler(({ context }) => listOrganizationInvoices(context));
 
 export const setInvoiceEmails = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(billingContext)
   .validator(z.object({ enabled: z.boolean() }))
   .handler(({ data, context }) =>
     setOrganizationInvoiceEmails(context, data.enabled),
   );
 
 export const getBillingUsage = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(billingContext)
   .validator(z.object({ timezone: timeZoneSchema }))
   .handler(({ data, context }) =>
     getOrganizationBillingUsage(context.organizationId, data.timezone),

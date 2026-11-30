@@ -20,6 +20,7 @@ import { useSession } from "@/lib/auth-client";
 import { normalizeAuthRedirect } from "@/lib/auth-redirect";
 import { saveOnboardingAnswers } from "@/serverFunctions/onboarding";
 import { pageHead } from "@/client/lib/pageHead";
+import { nesFeatures } from "@/shared/nes-features";
 
 const clampStep = (step: number) =>
   Math.min(Math.max(0, Math.trunc(step)), ONBOARDING_LAST_STEP);
@@ -51,10 +52,10 @@ export const Route = createFileRoute("/_authenticated/onboarding/")({
   // this in beforeLoad (not a component effect) means it can't race with the
   // navigation we trigger after the final step.
   //
-  // NES: ONBOARDING_ENABLED=false also 404s this route directly, not only the
-  // auto-redirect into it. See docs/nes/marca.md.
+  // NES: ONBOARDING_ENABLED off (anything but "true") also 404s this route
+  // directly, not only the auto-redirect into it. See docs/nes/marca.md.
   beforeLoad: async () => {
-    if (import.meta.env.ONBOARDING_ENABLED === "false") {
+    if (!nesFeatures.onboarding) {
       throw notFound();
     }
     const data = await queryClient.ensureQueryData(

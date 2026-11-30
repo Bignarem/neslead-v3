@@ -2,11 +2,24 @@ import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 
 // Remitente propio de correo transaccional (T6b). Sustituye a loops.ts para
 // que ningún correo que ve el destinatario lleve el nombre de un proveedor
-// externo: la marca blanca es regla dura del proyecto. loops.ts no se toca,
-// queda como el archivo de upstream sin usar.
+// externo: la marca blanca es regla dura del proyecto. Verificación, reseteo e
+// invitación salen de aquí. loops.ts sigue en uso por upstream (el contacto
+// del alta en auth.ts, product-updates, las bajas y los correos de primera
+// auditoría), pero el worker ya no recibe ninguna LOOPS_* (dataEnv de
+// deploy/alchemy/alchemy.run.ts), así que esos caminos no envían nada.
 const RESEND_API_URL = "https://api.resend.com/emails";
 const DEFAULT_FROM = "neslead <no-reply@neslead.com>";
 const BRAND_COLOR = "#6D4AFF";
+
+// Los nombres de la persona y de la organización los escribe el cliente.
+function escapeHtml(text: string) {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
 
 export async function hasResendEmailConfig(): Promise<boolean> {
   return Boolean(await getOptionalEnvValue("RESEND_API_KEY"));
@@ -111,7 +124,7 @@ export async function sendHostedInvitationEmail({
     to: email,
     subject: "Te invitaron a neslead",
     html: renderEmail({
-      intro: `${inviterName} (${inviterEmail}) te invitó a unirte a ${organizationName} en neslead.`,
+      intro: `${escapeHtml(inviterName)} (${escapeHtml(inviterEmail)}) te invitó a unirte a ${escapeHtml(organizationName)} en neslead.`,
       buttonLabel: "Aceptar invitación",
       url: inviteUrl,
     }),

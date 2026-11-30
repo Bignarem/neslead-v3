@@ -559,7 +559,7 @@ function getHostedSecret() {
   return secret;
 }
 
-export function getSocialProviders() {
+function getSocialProviders() {
   // Google social login is hosted-only. Self-hosted builds the auth instance
   // for sessions and for the token-encryption secret that Search Console /
   // Analytics grants use (googleOAuth.ts) — so it must NOT require the

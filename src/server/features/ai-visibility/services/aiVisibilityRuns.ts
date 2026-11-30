@@ -8,6 +8,7 @@ import { AI_ANSWER_FAILURES, AiVisibilityError } from "./aiVisibilityErrors";
 import { aiScope } from "./aiVisibilityConfiguration";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { isBillingActive } from "@/server/lib/billing-provider";
+import { requireNesFeature } from "@/server/lib/nes-features";
 import {
   getOrCreateOrganizationCustomer,
   getUsageCreditsRemaining,
@@ -80,6 +81,8 @@ export async function startRun(
   billing: BillingCustomerContext,
   promptIds?: string[],
 ): Promise<AiRun> {
+  // neslead: every path to a paid run (app, MCP, SAM, cron) passes here.
+  await requireNesFeature("AI_VISIBILITY_ENABLED");
   if (!(await hasDataforseoAccess()))
     throw new AiVisibilityError(
       "PROVIDER_NOT_CONFIGURED",

@@ -9,6 +9,9 @@ import { setupSteps } from "./dashboardSteps";
 vi.mock("@/serverFunctions/dashboard", () => ({
   setDashboardStepDismissed: vi.fn(),
 }));
+// Upstream's checklist with the agent feature on; dashboardSteps.test.ts
+// covers it off.
+vi.mock("@/shared/nes-features", () => ({ nesFeatures: { aiAgent: true } }));
 vi.mock("./DashboardSetupAction", () => ({
   DashboardSetupAction: () => createElement("div", null, "Connection setup"),
 }));

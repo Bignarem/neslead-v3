@@ -99,15 +99,13 @@ export function toAuthCallbackURL(redirectTo: string) {
 
 export function getPostSignupRedirect(
   redirectTo: string,
-  onboardingEnabled: string | undefined,
+  onboardingEnabled: boolean,
 ) {
   // The welcome assistant only makes sense as the default landing spot when
   // it's actually turned on — this value travels inside the verification
   // email link, so a disabled flag has to be honored here, not just at the
   // moment a session lands on "/".
-  return redirectTo === "/" && onboardingEnabled !== "false"
-    ? "/onboarding"
-    : redirectTo;
+  return redirectTo === "/" && onboardingEnabled ? "/onboarding" : redirectTo;
 }
 
 export function getSignInSearch(redirectTo: string) {

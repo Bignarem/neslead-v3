@@ -59,7 +59,7 @@ export function DashboardNewQueries({
             }
             action={
               <Link
-                to="/p/$projectId"
+                to="/p/$projectId/seo"
                 params={{ projectId }}
                 search={{ tab: "keywords" }}
                 className={moreDetailsClass}

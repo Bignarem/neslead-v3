@@ -28,6 +28,7 @@ import {
 import { CopyButton } from "@/client/components/CopyButton";
 import { AgentList } from "@/client/features/ai-mcp/AgentList";
 import { pageHead } from "@/client/lib/pageHead";
+import { nesFeatures } from "@/shared/nes-features";
 
 const DOCS_URL = "https://openseo.so/docs/agent-setup";
 
@@ -73,7 +74,7 @@ const aiSearchSchema = z.object({
 
 export const Route = createFileRoute("/_app/ai")({
   beforeLoad: () => {
-    if (import.meta.env.AI_AGENT_ENABLED === "false") {
+    if (!nesFeatures.aiAgent) {
       throw notFound();
     }
   },

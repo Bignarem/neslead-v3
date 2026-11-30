@@ -20,10 +20,10 @@ se apaga con cuatro banderas, sin borrar código. Se leen desde un solo sitio:
 - Despliegue: las cuatro van en `dataEnv` de `deploy/alchemy/alchemy.run.ts`, y en
   `envPrefix` de `vite.config.ts` para el cliente.
 
-**Más seguras que `AI_AGENT_ENABLED`:** las cuatro nuevas están apagadas salvo que valgan
-exactamente `"true"`; una variable que falta nunca expone un área. `AI_AGENT_ENABLED` conserva
-el patrón de upstream (encendida salvo `"false"`), así que olvidarla en un archivo de entorno
-enciende el agente. Si se toca esa bandera, conviene pasarla al mismo patrón.
+**Apagadas salvo `"true"`:** las cuatro están apagadas salvo que valgan exactamente `"true"`;
+una variable que falta nunca expone un área. Desde el 2026-11-30 `AI_AGENT_ENABLED` y
+`ONBOARDING_ENABLED` siguen la misma regla (antes, como en upstream, se encendían salvo
+`"false"`), y todos sus lectores pasan por los dos módulos de `nes-features.ts`.
 
 **Para encender una, se pone en `"true"` en el archivo de entorno de la etapa y se redespliega.
 Antes, revisar:**
@@ -47,16 +47,21 @@ Antes, revisar:**
 
 **Qué no corta:**
 
-- Las herramientas MCP y el chat Sam llegan a esos servicios sin pasar por estas banderas. Hoy
-  no importa porque `AI_AGENT_ENABLED=false` cierra `/mcp` y `/agents/**`; si se enciende el
-  agente con alguna de estas áreas apagada, el agente sí las alcanza.
+- Las herramientas MCP y el chat Sam llegan a esos servicios sin pasar por las funciones de
+  servidor. Las corridas sí cortan en el servicio: `startRun` (AI Visibility, por la app, MCP,
+  Sam o el cron), `ProjectWebsiteService.research` (la investigación del sitio que alimenta AI
+  Visibility) y `LocalSeoService.startCheck` responden `NOT_FOUND` con su bandera apagada. Las
+  demás llamadas que gastan (la búsqueda de negocio de Local SEO, Brand Lookup, Prompt Explorer,
+  la investigación de prompts) y las lecturas e informes dependen solo del middleware de las
+  funciones de servidor y de que `AI_AGENT_ENABLED` apagada cierre `/mcp` y `/agents/**`. Si se
+  enciende el agente con esas áreas apagadas, el agente sí las alcanza.
 - Las rutas bajo `/p/$projectId` tienen `ssr: false` y `/connect` también, así que su 404 es el
   del router tras hidratar, no un 404 HTTP. No se filtra contenido: `beforeLoad` corre antes de
   montar el componente.
 
 ## Agente apagado también en el servidor (2026-11-30)
 
-Con `AI_AGENT_ENABLED=false`, `src/server.ts` responde 404 a `/mcp`, a su proveedor OAuth
+Con `AI_AGENT_ENABLED` apagada (cualquier valor salvo `"true"`), `src/server.ts` responde 404 a `/mcp`, a su proveedor OAuth
 (`/api/auth/oauth2/authorize|token|register`, `/api/oauth/guest`, `/api/oauth/consent` y
 `/.well-known/oauth-*`) y al socket de Sam (`/agents/**`). `/connect` da 404 por `beforeLoad`,
 y el item "Context" sale del menú (la ruta sigue: `WebsiteSetupReview.tsx` enlaza ahí). Hasta
@@ -72,8 +77,15 @@ Con el cobro apagado, `getOrganizationBillingAccount` devuelve una cuenta «paid
 `metered: false`, sin llamar a Autumn. Antes lanzaba por falta de `AUTUMN_SECRET_KEY` y la
 interfaz caía a plan gratis (rank tracking y auditoría limitados aunque el servidor lo
 permitía). `useCreditBalance` no marca «sin créditos» ni «pocos créditos» con una cuenta sin
-medición. La página `/billing` sigue mostrando saldos en $0.00 si alguien entra por URL: se
-resuelve cuando llegue el cobro propio (fase 6).
+medición.
+
+La página de cobro no estaba solo «por URL»: el menú de la cuenta enlazaba a `/billing` y todos
+sus botones fallaban. Desde el 2026-11-30, sin cobro activo (hosted con
+`BILLING_PROVIDER=autumn`, `isBillingActiveOnClient()` en `src/shared/nes-features.ts`) el
+enlace no se pinta, `/billing`, `/billing/fix-payment` y `/subscribe` dan 404 por `beforeLoad`,
+y las funciones de `src/serverFunctions/billing.ts` responden `NOT_FOUND`, salvo
+`getBillingAccount`, que devuelve la cuenta sintética que lee toda la app. La página propia de
+cobro llega con la fase 6.
 
 ## Crons de upstream v0.1.32 en staging (2026-11-30)
 
@@ -171,7 +183,7 @@ de este cambio.
 
 ## Agente de IA (MCP + Sam) apagado por bandera, se retoma como asistente propio (T4b)
 
-**Qué se apagó:** con `AI_AGENT_ENABLED=false`, tres superficies desaparecen: la tarjeta
+**Qué se apagó:** con `AI_AGENT_ENABLED` apagada (cualquier valor salvo `"true"`), tres superficies desaparecen: la tarjeta
 "Connect your AI agent" del tablero, la sección "AI & MCP" del menú lateral (y su página en
 `/ai`, que además devuelve 404 si se visita la URL directamente), y la pestaña "Chat" del
 proyecto con el agente "Sam" (`/p/:id/sam`, también con 404 directo). El paso "mcp" del
@@ -194,24 +206,24 @@ el costo de las consultas atado a los créditos del plan del cliente en vez de s
 requerir su propia cuenta de agente. Falta diseñar esa parte de facturación antes de reactivar
 la bandera en producción.
 
-**Cómo reactivar:** quitar `AI_AGENT_ENABLED=false` del archivo de entorno de esa etapa (o
-ponerlo en `true`). No hace falta tocar código: `src/routes/_app/ai.tsx`,
-`src/routes/_project/p/$projectId/sam.tsx`, `src/client/navigation/items.ts`,
+**Cómo reactivar:** poner `AI_AGENT_ENABLED=true` en el archivo de entorno de esa etapa y
+redesplegar (sin la variable queda apagado). No hace falta tocar código: `src/routes/_app/ai.tsx`,
+`src/routes/_app/p/$projectId/sam.tsx`, `src/client/navigation/items.ts`,
 `src/client/components/Sidebar.tsx`, `src/client/features/dashboard/DashboardPage.tsx` y
-`src/client/features/dashboard/dashboardSteps.ts` ya vuelven a mostrar todo tal como estaba
-antes de este cambio.
+`src/client/features/dashboard/dashboardSteps.ts` leen `nesFeatures.aiAgent` y vuelven a mostrar
+todo tal como estaba antes de este cambio.
 
 **Asimetría conocida entre `/ai` y `/p/:id/sam` (revisión de la ronda 1, no corregida):**
 las dos rutas usan el mismo `beforeLoad` con `notFound()`, pero no bloquean de la misma
-manera. `/ai` cuelga de `_app`, que sí renderiza en el servidor: con `AI_AGENT_ENABLED=false`
+manera. `/ai` cuelga de `_app`, que sí renderiza en el servidor: con `AI_AGENT_ENABLED` apagada
 el servidor devuelve un 404 real, antes de que llegue nada al navegador. `/p/:id/sam` cuelga
-de `_project/p/$projectId/route.tsx`, que tiene `ssr: false` a propósito (motivo ajeno a esta
+de `_app/p/$projectId/route.tsx`, que tiene `ssr: false` a propósito (motivo ajeno a esta
 tarea: datos de cuenta con caché a nivel de módulo — ver el comentario de ese archivo). Sin
 SSR en ese árbol, el `beforeLoad` solo corre en el cliente, así que el bloqueo pasa después de
 hidratar, no como un 404 de servidor. La revisión en vivo confirmó que **no hay fuga de
 contenido** — `beforeLoad` corre antes de montar `SamChat`, igual con o sin SSR — solo cambia
 el mecanismo (código de estado HTTP real vs. componente 404 del router tras hidratar). Igualar
-las dos exigiría tocar `ssr: false` en `_project/p/$projectId/route.tsx`, una decisión de otro
+las dos exigiría tocar `ssr: false` en `_app/p/$projectId/route.tsx`, una decisión de otro
 motivo y fuera de esta tarea; no se toca mientras no haga falta.
 
 ## Fuga conocida del test de marca: lo que le dice el sistema al agente
@@ -224,7 +236,7 @@ mira el servidor. Y en `src/server/features/sam/samSystemPrompt.ts` las instrucc
 le dan al modelo dicen literalmente _"You are SAM, the SEO agent inside OpenSEO"_, nombran esa
 marca cuatro veces más, y en otro punto le indican sugerir el correo del autor de upstream.
 
-Hoy no sale a ningún cliente porque `AI_AGENT_ENABLED=false` y el chat está bloqueado por
+Hoy no sale a ningún cliente porque `AI_AGENT_ENABLED` está apagada y el chat está bloqueado por
 ruta. **Pero si un cliente le preguntara al asistente "¿qué eres?", contestaría con la marca
 ajena, y el test no se enteraría**: no es una cadena de la interfaz, es texto que el modelo
 repite.
@@ -244,3 +256,33 @@ Y valorar entonces si el test de marca debe cubrir también `src/server/features
   contienen la subcadena que busca.
 - **Una excepción de la lista blanca puede quedar obsoleta** si cambia la bandera que la
   justifica, sin que nada avise.
+- **No lee imágenes.** El favicon (`src/public/favicon*.png`, `favicon.ico`,
+  `apple-touch-icon.png`, que pinta `src/routes/__root.tsx`) y `src/public/transparent-logo.png`
+  (el logo de `StatusScreen` y de `/subscribe`) siguen siendo los de upstream: no hay todavía un
+  logo aprobado de neslead que poner. Entra en el paso 6 del plan, con el logo.
+
+## Interfaz mitad en español y mitad en inglés (2026-11-30)
+
+Lo propio está en español (menú «Inicio», «Leads», «Panel de SEO», los errores de
+`src/client/lib/error-messages.ts` que tocamos), pero el resto de upstream sigue en inglés
+(«Overview», «Keyword Research», «Settings» y casi todas las pantallas). La regla del repo es
+español neutro con tú. Traducir upstream entero no es del paso 0: la traducción completa va en
+el paso 6 del plan.
+
+## «Continuar con Google» aunque Google no esté configurado (2026-11-30)
+
+Con `GOOGLE_CLIENT_ID` o `GOOGLE_CLIENT_SECRET` vacías, `src/lib/auth.ts` no registra el
+proveedor de Google, pero el cliente no lo sabe: `AuthPage.tsx`, `_auth.sign-in.tsx` y
+`_auth.sign-up.tsx` pintan el botón en modo hosted, y en staging (Google vacío, ver
+`despliegue.md`) el primer botón de la entrada falla. **Arreglo pendiente:** exponer al cliente
+si Google está disponible (por `envPrefix` o en la respuesta de `sign-up-status`) y no pintar el
+botón ni el aviso «Al continuar con Google» sin él.
+
+## El registro solo por invitación corre en todos los modos (2026-11-30)
+
+`src/lib/auth.ts` llama a `assertSignupAllowed` antes del `return` temprano de los modos que no
+son hosted, y `src/lib/auth.test.ts` («runs before the non-hosted early return too») lo fija. En
+modo `password` (Docker) sin `INVITE_ONLY_SIGNUP=false`, no se puede crear la primera cuenta ni
+usar `auth.api.signUpEmail` de `src/server/standalone/admin.ts`. neslead no usa ese modo
+(`selfhost` es `cloudflare_access`, que inserta usuarios sin el hook), así que no se tocó. Si
+algún día se usa, decidir si la regla es solo de hosted y cambiar el código y el test.

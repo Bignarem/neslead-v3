@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getAuth, hasBetterAuthConfig } from "@/lib/auth";
 
 type MockAuthEnv = {
   AUTH_MODE?: string;
@@ -47,21 +48,24 @@ beforeEach(() => {
   resetEnvToHostedBaseline();
 });
 
-describe("getSocialProviders", () => {
+describe("Google sign-in", () => {
+  // getAuth() builds its instance once per module and keeps it, so each case
+  // needs a fresh module to read the Google credentials it sets.
+  async function socialProviders() {
+    vi.resetModules();
+    const fresh = await import("@/lib/auth");
+    return fresh.getAuth().options.socialProviders;
+  }
+
   it("has no google provider when Google credentials are absent", async () => {
-    const { getSocialProviders } = await import("@/lib/auth");
-    expect(getSocialProviders()).not.toHaveProperty("google");
+    expect(await socialProviders()).not.toHaveProperty("google");
   });
 
   it("configures the google provider when both Google credentials are present", async () => {
     mockEnv.GOOGLE_CLIENT_ID = "client-id";
     mockEnv.GOOGLE_CLIENT_SECRET = "client-secret";
 
-    const { getSocialProviders } = await import("@/lib/auth");
-    const providers = getSocialProviders();
-
-    expect(providers).toHaveProperty("google");
-    expect(providers.google).toMatchObject({
+    expect((await socialProviders())?.google).toMatchObject({
       clientId: "client-id",
       clientSecret: "client-secret",
     });
@@ -70,38 +74,33 @@ describe("getSocialProviders", () => {
   it("omits the provider when only one of the two Google credentials is set", async () => {
     mockEnv.GOOGLE_CLIENT_ID = "client-id";
 
-    const { getSocialProviders } = await import("@/lib/auth");
-    expect(getSocialProviders()).not.toHaveProperty("google");
+    expect(await socialProviders()).not.toHaveProperty("google");
   });
 });
 
 describe("hasBetterAuthConfig", () => {
-  it("is true without Google credentials — Google is optional, not required", async () => {
-    const { hasBetterAuthConfig } = await import("@/lib/auth");
+  it("is true without Google credentials — Google is optional, not required", () => {
     expect(hasBetterAuthConfig()).toBe(true);
   });
 
-  it("is true with Google credentials too — presence doesn't change the other requirements", async () => {
+  it("is true with Google credentials too — presence doesn't change the other requirements", () => {
     mockEnv.GOOGLE_CLIENT_ID = "client-id";
     mockEnv.GOOGLE_CLIENT_SECRET = "client-secret";
 
-    const { hasBetterAuthConfig } = await import("@/lib/auth");
     expect(hasBetterAuthConfig()).toBe(true);
   });
 
-  it("is false without Turnstile — that stays required even though Google no longer is", async () => {
+  it("is false without Turnstile — that stays required even though Google no longer is", () => {
     // A runtime site key with no matching secret fails hasHostedTurnstileConfig
     // closed (src/lib/auth-turnstile.ts) — the same case its own test covers.
     mockEnv.TURNSTILE_SITE_KEY = "site-key";
 
-    const { hasBetterAuthConfig } = await import("@/lib/auth");
     expect(hasBetterAuthConfig()).toBe(false);
   });
 
-  it("is false without an email path either", async () => {
+  it("is false without an email path either", () => {
     delete mockEnv.RESEND_API_KEY;
 
-    const { hasBetterAuthConfig } = await import("@/lib/auth");
     expect(hasBetterAuthConfig()).toBe(false);
   });
 });
@@ -109,7 +108,6 @@ describe("hasBetterAuthConfig", () => {
 describe("user.create.before hook", () => {
   async function runHook(authMode: string) {
     mockEnv.AUTH_MODE = authMode;
-    const { getAuth } = await import("@/lib/auth");
     const before = getAuth().options.databaseHooks?.user?.create?.before;
     if (!before) throw new Error("user.create.before is not wired");
     return before(
@@ -126,7 +124,6 @@ describe("user.create.before hook", () => {
   }
 
   beforeEach(() => {
-    authRepository.hasPendingInvitationForEmail.mockReset();
     authRepository.hasPendingInvitationForEmail.mockResolvedValue(false);
     mockEnv.INVITE_ONLY_SIGNUP = "true";
   });

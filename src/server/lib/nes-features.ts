@@ -12,15 +12,11 @@ export type NesFeatureFlag =
   | "AI_VISIBILITY_ENABLED"
   | "LOCAL_SEO_ENABLED"
   | "REPORTS_ENABLED"
-  | "ACCOUNT_DELETION_ENABLED";
+  | "ACCOUNT_DELETION_ENABLED"
+  | "AI_AGENT_ENABLED";
 
 export async function isNesFeatureEnabled(flag: NesFeatureFlag) {
   return (await getOptionalEnvValue(flag)) === "true";
-}
-
-/** Upstream's agent flag keeps its own rule: on unless exactly "false". */
-async function isAiAgentEnabled() {
-  return (await getOptionalEnvValue("AI_AGENT_ENABLED")) !== "false";
 }
 
 export async function requireNesFeature(flag: NesFeatureFlag) {
@@ -70,7 +66,7 @@ async function isPathDisabled(rawPathname: string) {
     AGENT_PATHS.has(pathname) ||
     AGENT_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   ) {
-    return !(await isAiAgentEnabled());
+    return !(await isNesFeatureEnabled("AI_AGENT_ENABLED"));
   }
   return false;
 }

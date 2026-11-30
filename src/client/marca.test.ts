@@ -149,7 +149,7 @@ const WHITELIST: WhitelistEntry[] = [
   {
     file: "src/routes/_app/help/dataforseo-api-key.tsx",
     match: "/_app/help/dataforseo-api-key",
-    reason: "Ruta/nombre de archivo de esta misma página de ayuda; renombrarla implica regenerar el árbol de rutas de TanStack Router, fuera del alcance quirúrgico de esta tarea. Queda como página huérfana (nada enlaza a ella hoy) — ver informe de la tarea 4d.",
+    reason: "Ruta/nombre de archivo de esta misma página de ayuda para el operador de una instalación propia. Su beforeLoad lanza notFound() con isHostedClientAuthMode() (dataforseo-api-key.tsx:17), y staging corre AUTH_MODE=hosted.",
   },
   {
     file: "src/routes/_app/help/dataforseo-api-key.tsx",
@@ -157,33 +157,34 @@ const WHITELIST: WhitelistEntry[] = [
     reason: "Nombre de función/componente que refleja el nombre del archivo de ruta, no texto visible.",
   },
 
-  // --- Gated behind AI_AGENT_ENABLED=false (verified in .env.preview): the
+  // --- Gated behind AI_AGENT_ENABLED, off unless exactly "true"
+  // (src/shared/nes-features.ts), so a missing variable keeps it off: the
   // route throws notFound() in beforeLoad, or the parent drops the
   // component from render. Each entry names the exact gate and confirms
   // (via `grep -rln` at review time) that the file has no other importer. ---
   {
     file: "src/client/features/sam/SamSetupGate.tsx",
     match: "OpenSEO",
-    reason: "Solo lo importa SamChat.tsx, que solo se usa en src/routes/_app/p/$projectId/sam.tsx, cuyo beforeLoad lanza notFound() si AI_AGENT_ENABLED === \"false\" (línea 12).",
+    reason: "Solo lo importa SamChat.tsx, que solo se usa en src/routes/_app/p/$projectId/sam.tsx, cuyo beforeLoad lanza notFound() si nesFeatures.aiAgent es falso (línea 13), AI_AGENT_ENABLED apagada salvo \"true\".",
   },
   {
     file: "src/client/features/sam/SamSidebarPanel.tsx",
     match: "OpenSEO",
-    reason: "Solo lo importa Sidebar.tsx, que lo pinta solo si onSamRoute es verdadero; onSamRoute exige AI_AGENT_ENABLED !== \"false\" (Sidebar.tsx:148). Con AI_AGENT_ENABLED=false nunca se pinta.",
+    reason: "Solo lo importa Sidebar.tsx, que lo pinta solo si onSamRoute es verdadero; onSamRoute exige nesFeatures.aiAgent (Sidebar.tsx:145). Con AI_AGENT_ENABLED apagada salvo \"true\" nunca se pinta.",
   },
   {
     file: "src/routes/_app/ai.tsx",
     match: "openseo",
-    reason: "El beforeLoad de esta misma ruta lanza notFound() si AI_AGENT_ENABLED === \"false\" (.env.preview: AI_AGENT_ENABLED=false), antes de que el componente con este texto se monte.",
+    reason: "El beforeLoad de esta misma ruta lanza notFound() si nesFeatures.aiAgent es falso (línea 77; AI_AGENT_ENABLED apagada salvo \"true\"), antes de que el componente con este texto se monte.",
   },
   {
     file: "src/routes/_app/ai.tsx",
     match: "open-seo",
-    reason: "Mismo gate que la entrada anterior de este archivo (beforeLoad -> notFound() con AI_AGENT_ENABLED=false); cubre la forma con guion (every-app/open-seo) de los comandos de instalación de skills.",
+    reason: "Mismo gate que la entrada anterior de este archivo (beforeLoad -> notFound() con AI_AGENT_ENABLED apagada); cubre la forma con guion (every-app/open-seo) de los comandos de instalación de skills.",
   },
 
-  // --- Gated behind ONBOARDING_ENABLED=false (staging value per the brief),
-  // added by this task: both onboarding routes now throw notFound() in
+  // --- Gated behind ONBOARDING_ENABLED, off unless exactly "true"
+  // (src/shared/nes-features.ts): both onboarding routes throw notFound() in
   // beforeLoad when the flag is off, matching the pattern already proven
   // for AI_AGENT_ENABLED. Before this task neither route checked the flag
   // at all — only the auto-redirect into onboarding did — so the route was
@@ -191,81 +192,81 @@ const WHITELIST: WhitelistEntry[] = [
   {
     file: "src/client/features/onboarding/AnalyticsOnboardingStep.tsx",
     match: "Help make OpenSEO better",
-    reason: "Solo lo importa PostSignupOnboarding.tsx, que solo usa src/routes/_authenticated.onboarding.index.tsx; su beforeLoad lanza notFound() si ONBOARDING_ENABLED === \"false\" (línea 57). Valor de staging según el encargo: ONBOARDING_ENABLED=false.",
+    reason: "Solo lo importa PostSignupOnboarding.tsx, que solo usa src/routes/_authenticated.onboarding.index.tsx; su beforeLoad lanza notFound() si nesFeatures.onboarding es falso (línea 58): ONBOARDING_ENABLED apagada salvo \"true\".",
   },
   {
     file: "src/client/features/onboarding/AnalyticsOnboardingStep.tsx",
     match: "help improve OpenSEO.",
-    reason: "Mismo gate que la entrada anterior (_authenticated.onboarding.index.tsx:57, ONBOARDING_ENABLED=false).",
+    reason: "Mismo gate que la entrada anterior (_authenticated.onboarding.index.tsx:58, ONBOARDING_ENABLED apagada).",
   },
   {
     file: "src/client/features/onboarding/OnboardingCard.tsx",
     match: "OpenSEO",
-    reason: "Solo lo importa PostSignupOnboarding.tsx, detrás del mismo notFound() de _authenticated.onboarding.index.tsx:57 (ONBOARDING_ENABLED=false). La línea es solo la palabra, así que el match no puede ser más estrecho.",
+    reason: "Solo lo importa PostSignupOnboarding.tsx, detrás del mismo notFound() de _authenticated.onboarding.index.tsx:58 (ONBOARDING_ENABLED apagada). La línea es solo la palabra, así que el match no puede ser más estrecho.",
   },
   {
     file: "src/client/features/dashboard/DashboardSetupAction.tsx",
     match: "Use OpenSEO to set up a separate project",
-    reason: "Solo lo importa DashboardOnboarding.tsx, que DashboardPage.tsx:155 deja fuera del árbol si ONBOARDING_ENABLED === \"false\" (staging: false según el encargo).",
+    reason: "Solo lo importa DashboardOnboarding.tsx, que DashboardPage.tsx:156 deja fuera del árbol si nesFeatures.onboarding es falso (ONBOARDING_ENABLED apagada salvo \"true\").",
   },
   {
     file: "src/client/features/dashboard/DashboardSetupAction.tsx",
     match: "\"https://app.openseo.so\"",
-    reason: "Mismo gate que la entrada anterior (DashboardPage.tsx:155, ONBOARDING_ENABLED=false).",
+    reason: "Mismo gate que la entrada anterior (DashboardPage.tsx:156, ONBOARDING_ENABLED apagada).",
   },
   {
     file: "src/client/features/dashboard/DashboardSetupAction.tsx",
     match: "OpenSEO skills set up in this agent",
-    reason: "Mismo gate (DashboardPage.tsx:155, ONBOARDING_ENABLED=false); además es el paso \"skills\", que dashboardSteps.ts:88 quita con AI_AGENT_ENABLED=false.",
+    reason: "Mismo gate (DashboardPage.tsx:156, ONBOARDING_ENABLED apagada); además es el paso \"skills\", que dashboardSteps.ts:89 quita con AI_AGENT_ENABLED apagada.",
   },
   {
     file: "src/client/features/dashboard/dashboardSteps.ts",
     match: "Use OpenSEO inside Claude",
-    reason: "Paso \"mcp\": getVisibleSteps lo quita con AI_AGENT_ENABLED=false (dashboardSteps.ts:88), y su único consumidor, DashboardOnboarding, no se pinta con ONBOARDING_ENABLED=false (DashboardPage.tsx:155).",
+    reason: "Paso \"mcp\": getVisibleSteps lo quita con AI_AGENT_ENABLED apagada (dashboardSteps.ts:89), y su único consumidor, DashboardOnboarding, no se pinta con ONBOARDING_ENABLED apagada (DashboardPage.tsx:156).",
   },
   {
     file: "src/client/features/dashboard/dashboardSteps.ts",
     match: "Try OpenSEO skills",
-    reason: "Paso \"skills\": mismo doble gate que la entrada anterior (dashboardSteps.ts:88 y DashboardPage.tsx:155).",
+    reason: "Paso \"skills\": mismo doble gate que la entrada anterior (dashboardSteps.ts:89 y DashboardPage.tsx:156).",
   },
 
-  // --- Gated behind AI_AGENT_ENABLED=false (staging value per the v0.1.32
-  // brief; .env.preview itself is blocked from reading here). Each entry
-  // names every importer chain and the gate it ends at. ---
+  // --- Gated behind AI_AGENT_ENABLED, off unless exactly "true", so a
+  // missing variable keeps it off. Each entry names every importer chain and
+  // the gate it ends at. ---
   {
     file: "src/client/features/dashboard/DashboardAgentCard.tsx",
     match: "Use OpenSEO in ChatGPT or Claude",
-    reason: "Solo lo importa DashboardPage.tsx, que pinta DashboardAgentCard y DashboardAgentPromptCard solo si AI_AGENT_ENABLED !== \"false\" (DashboardPage.tsx:122).",
+    reason: "Solo lo importa DashboardPage.tsx, que pinta DashboardAgentCard y DashboardAgentPromptCard solo con nesFeatures.aiAgent (DashboardPage.tsx:123; AI_AGENT_ENABLED apagada salvo \"true\").",
   },
   {
     file: "src/client/features/dashboard/DashboardAgentCard.tsx",
     match: "Use OpenSEO to audit",
-    reason: "DashboardAgentPromptCard, mismo gate que la entrada anterior (DashboardPage.tsx:122, AI_AGENT_ENABLED=false).",
+    reason: "DashboardAgentPromptCard, mismo gate que la entrada anterior (DashboardPage.tsx:123, AI_AGENT_ENABLED apagada).",
   },
   {
     file: "src/client/features/ai-mcp/AgentSetupPanel.tsx",
     match: "configure OpenSEO for you",
-    reason: "Lo importan AgentSetup.tsx (solo desde PostSignupOnboarding, tras el notFound() de _authenticated.onboarding.index.tsx:57 con ONBOARDING_ENABLED=false) y DashboardSetupAction.tsx (tras DashboardPage.tsx:155, ONBOARDING_ENABLED=false).",
+    reason: "Lo importan AgentSetup.tsx (solo desde PostSignupOnboarding, tras el notFound() de _authenticated.onboarding.index.tsx:58 con ONBOARDING_ENABLED apagada) y DashboardSetupAction.tsx (tras DashboardPage.tsx:156, ONBOARDING_ENABLED apagada).",
   },
   {
     file: "src/client/features/ai-mcp/AgentSetupPanel.tsx",
     match: "OpenSEO plugin",
-    reason: "Mismos dos caminos y gates que la entrada anterior (onboarding.index.tsx:57 y DashboardPage.tsx:155).",
+    reason: "Mismos dos caminos y gates que la entrada anterior (onboarding.index.tsx:58 y DashboardPage.tsx:156).",
   },
   {
     file: "src/client/features/ai-mcp/AgentSetupPanel.tsx",
     match: "openseo.so/docs/agent-setup",
-    reason: "Mismos dos caminos y gates que la entrada anterior (onboarding.index.tsx:57 y DashboardPage.tsx:155).",
+    reason: "Mismos dos caminos y gates que la entrada anterior (onboarding.index.tsx:58 y DashboardPage.tsx:156).",
   },
   {
     file: "src/client/features/ai-mcp/agentInstalls.ts",
     match: "claude.ai/directory/connectors/openseo",
-    reason: "Lo importan AgentSetup.tsx (onboarding.index.tsx:57), DashboardSetupAction.tsx (DashboardPage.tsx:155, ONBOARDING_ENABLED=false) y DashboardAgentCard.tsx (DashboardPage.tsx:122, AI_AGENT_ENABLED=false).",
+    reason: "Lo importan AgentSetup.tsx (onboarding.index.tsx:58), DashboardSetupAction.tsx (DashboardPage.tsx:156, ONBOARDING_ENABLED apagada) y DashboardAgentCard.tsx (DashboardPage.tsx:123, AI_AGENT_ENABLED apagada).",
   },
   {
     file: "src/client/features/ai-mcp/agentSetupPrompt.ts",
     match: ".agents/skills/setup-openseo/SKILL.md?raw",
-    reason: "Ruta de módulo (import ?raw), no texto. El texto que carga solo se muestra por AgentSetup (onboarding.index.tsx:57), DashboardSetupAction (DashboardPage.tsx:155) y src/routes/_app/ai.tsx, cuyo beforeLoad lanza notFound() con AI_AGENT_ENABLED=false (línea 76).",
+    reason: "Ruta de módulo (import ?raw), no texto. El texto que carga solo se muestra por AgentSetup (onboarding.index.tsx:58), DashboardSetupAction (DashboardPage.tsx:156) y src/routes/_app/ai.tsx, cuyo beforeLoad lanza notFound() con AI_AGENT_ENABLED apagada (línea 77).",
   },
   {
     file: "src/client/features/ai-mcp/agentSetupPrompt.ts",
@@ -275,27 +276,27 @@ const WHITELIST: WhitelistEntry[] = [
   {
     file: "src/client/features/sam/SamBetaGate.tsx",
     match: "the OpenSEO MCP and skills",
-    reason: "Solo lo importa SamChat.tsx, que solo usa src/routes/_app/p/$projectId/sam.tsx; su beforeLoad lanza notFound() si AI_AGENT_ENABLED === \"false\" (línea 12).",
+    reason: "Solo lo importa SamChat.tsx, que solo usa src/routes/_app/p/$projectId/sam.tsx; su beforeLoad lanza notFound() si nesFeatures.aiAgent es falso (línea 13), AI_AGENT_ENABLED apagada salvo \"true\".",
   },
   {
     file: "src/client/features/sam/SamBetaGate.tsx",
     match: "recommend using OpenSEO there",
-    reason: "Mismo gate que la entrada anterior (sam.tsx:12, AI_AGENT_ENABLED=false).",
+    reason: "Mismo gate que la entrada anterior (sam.tsx:13, AI_AGENT_ENABLED apagada).",
   },
   {
     file: "src/client/features/settings/McpConnectionsSettings.tsx",
     match: "signed in to OpenSEO with OAuth",
-    reason: "Solo lo pinta src/routes/_app/settings/index.tsx:46 con isHosted && aiAgentEnabled; aiAgentEnabled es AI_AGENT_ENABLED !== \"false\" (línea 32), falso en staging.",
+    reason: "Solo lo pinta src/routes/_app/settings/index.tsx:47 con isHosted && aiAgentEnabled; aiAgentEnabled es nesFeatures.aiAgent (línea 33), falso salvo AI_AGENT_ENABLED=\"true\".",
   },
   {
     file: "src/client/features/settings/McpConnectionsSettings.tsx",
     match: "sign in to OpenSEO again",
-    reason: "Mismo gate que la entrada anterior (settings/index.tsx:46, AI_AGENT_ENABLED=false).",
+    reason: "Mismo gate que la entrada anterior (settings/index.tsx:47, AI_AGENT_ENABLED apagada).",
   },
   {
     file: "src/client/features/settings/McpConnectionsSettings.tsx",
     match: "stripe projects add openseo/api",
-    reason: "Mismo gate que la entrada anterior (settings/index.tsx:46, AI_AGENT_ENABLED=false).",
+    reason: "Mismo gate que la entrada anterior (settings/index.tsx:47, AI_AGENT_ENABLED apagada).",
   },
 
   // --- Every App mode only (AUTH_MODE=everyapp). Staging runs
@@ -303,47 +304,47 @@ const WHITELIST: WhitelistEntry[] = [
   {
     file: "src/client/features/every-app/ImportFromSelfHosted.tsx",
     match: "self-hosted OpenSEO",
-    reason: "Solo lo pinta EveryAppSettings en src/routes/_app/settings/index.tsx:44, con isEveryAppClientAuthMode() (AUTH_MODE === \"everyapp\"); staging corre AUTH_MODE=hosted.",
+    reason: "Solo lo pinta EveryAppSettings en src/routes/_app/settings/index.tsx:45, con isEveryAppClientAuthMode() (AUTH_MODE === \"everyapp\"); staging corre AUTH_MODE=hosted.",
   },
   {
     file: "src/client/features/every-app/ImportFromSelfHosted.tsx",
     match: "from an OpenSEO you host",
-    reason: "Mismo gate que la entrada anterior (settings/index.tsx:44, solo AUTH_MODE=everyapp).",
+    reason: "Mismo gate que la entrada anterior (settings/index.tsx:45, solo AUTH_MODE=everyapp).",
   },
   {
     file: "src/client/features/every-app/MoveToEveryAppSettings.tsx",
     match: "everyapp.com/docs/apps/openseo",
-    reason: "settings/index.tsx:50 devuelve null si isHosted || isEveryAppClientAuthMode(); solo se pinta en modos self-hosted (cloudflare_access, local_noauth). Staging corre AUTH_MODE=hosted.",
+    reason: "settings/index.tsx:51 devuelve null si isHosted || isEveryAppClientAuthMode(); solo se pinta en modos self-hosted (cloudflare_access, local_noauth). Staging corre AUTH_MODE=hosted.",
   },
   {
     file: "src/client/features/every-app/MoveToEveryAppSettings.tsx",
     match: "OpenSEO on your Gateway",
-    reason: "Mismo gate que la entrada anterior (settings/index.tsx:50, oculto con AUTH_MODE=hosted).",
+    reason: "Mismo gate que la entrada anterior (settings/index.tsx:51, oculto con AUTH_MODE=hosted).",
   },
   {
     file: "src/client/features/every-app/MoveToEveryAppSettings.tsx",
     match: "github.com/every-app/open-seo",
-    reason: "Mismo gate que la entrada anterior (settings/index.tsx:50, oculto con AUTH_MODE=hosted).",
+    reason: "Mismo gate que la entrada anterior (settings/index.tsx:51, oculto con AUTH_MODE=hosted).",
   },
   {
     file: "src/client/features/every-app/MoveToEveryAppSettings.tsx",
     match: "self-hosted OpenSEO.",
-    reason: "Mismo gate que la entrada anterior (settings/index.tsx:50, oculto con AUTH_MODE=hosted).",
+    reason: "Mismo gate que la entrada anterior (settings/index.tsx:51, oculto con AUTH_MODE=hosted).",
   },
   {
     file: "src/client/features/every-app/MoveToEveryAppSettings.tsx",
     match: "openseo.yourdomain.com",
-    reason: "Mismo gate que la entrada anterior (settings/index.tsx:50, oculto con AUTH_MODE=hosted).",
+    reason: "Mismo gate que la entrada anterior (settings/index.tsx:51, oculto con AUTH_MODE=hosted).",
   },
   {
     file: "src/client/features/every-app/runEveryAppMove.ts",
     match: "OpenSEO on your Gateway",
-    reason: "Solo lo importa MoveToEveryAppSettings.tsx, oculto con AUTH_MODE=hosted (settings/index.tsx:50).",
+    reason: "Solo lo importa MoveToEveryAppSettings.tsx, oculto con AUTH_MODE=hosted (settings/index.tsx:51).",
   },
   {
     file: "src/client/features/every-app/runEveryAppMove.ts",
     match: "different OpenSEO versions",
-    reason: "Mismo gate que la entrada anterior (solo MoveToEveryAppSettings, settings/index.tsx:50).",
+    reason: "Mismo gate que la entrada anterior (solo MoveToEveryAppSettings, settings/index.tsx:51).",
   },
   {
     file: "src/client/features/crawler-access/CrawlerAccessForm.tsx",

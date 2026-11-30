@@ -114,9 +114,8 @@ const aiNavItem = linkOptions({
   icon: Bot,
 });
 
-// Empty when AI_AGENT_ENABLED=false — Sidebar drops groups with no items.
-const aiNavItems =
-  import.meta.env.AI_AGENT_ENABLED === "false" ? [] : [aiNavItem];
+// Empty while AI_AGENT_ENABLED is off — Sidebar drops groups with no items.
+const aiNavItems = nesFeatures.aiAgent ? [aiNavItem] : [];
 
 // Shown only when no project is selected; with a project, Agent setup lives in
 // the "AI Tools" group below.

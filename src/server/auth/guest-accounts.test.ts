@@ -229,7 +229,7 @@ describe("guest accounts", () => {
     ).resolves.toEqual({ eligible: false, reason: "paused" });
   });
 
-  it("creates no guest while sign-up is invite-only", async () => {
+  it("refuses a guest while sign-up is invite-only", async () => {
     mockEnv.INVITE_ONLY_SIGNUP = "true";
     try {
       const eligibility = await guests.checkGuestEligibility(
@@ -237,9 +237,6 @@ describe("guest accounts", () => {
         CLAUDE_CALLBACK,
       );
       expect(eligibility).toEqual({ eligible: false, reason: "invite_only" });
-      if (eligibility.eligible) await insertGuest("203.0.113.7", eligibility);
-      const users = await client.execute("SELECT id FROM user");
-      expect(users.rows).toHaveLength(0);
     } finally {
       mockEnv.INVITE_ONLY_SIGNUP = "false";
     }

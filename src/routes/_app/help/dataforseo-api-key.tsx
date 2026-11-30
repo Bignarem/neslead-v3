@@ -1,15 +1,21 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import {
   CommandBlock,
   helpLinkClassName,
   SecretHelpPage,
 } from "@/client/features/help/SecretHelpPage";
 import { pageHead } from "@/client/lib/pageHead";
+import { isHostedClientAuthMode } from "@/lib/auth-mode";
 
 const DATAFORSEO_API_ACCESS_URL = "https://app.dataforseo.com/api-access";
 const TREG_URL = "https://treg.to";
 
 export const Route = createFileRoute("/_app/help/dataforseo-api-key")({
+  // neslead: operator help for a self-hosted install; hosted customers never
+  // set these keys.
+  beforeLoad: () => {
+    if (isHostedClientAuthMode()) throw notFound();
+  },
   head: () => pageHead("Clave de API de datos SEO"),
   component: DataforseoApiKeyHelpPage,
 });

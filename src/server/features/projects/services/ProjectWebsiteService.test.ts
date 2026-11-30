@@ -66,9 +66,12 @@ vi.mock("@/server/billing/subscription", () => ({
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: async () => false,
+  // Every neslead flag unset: AI_VISIBILITY_ENABLED is off.
+  getOptionalEnvValue: async () => undefined,
 }));
 
 import { ProjectWebsiteService } from "./ProjectWebsiteService";
+import { researchWebsite } from "./websiteResearch";
 import { customer } from "@/server/features/ai-visibility/services/aiVisibilityTestFixtures";
 
 const client = createClient({ url: "file::memory:" });
@@ -271,4 +274,13 @@ describe("ProjectWebsiteService.save", () => {
       ]);
     },
   );
+});
+
+describe("ProjectWebsiteService.research", () => {
+  it("researches nothing while AI_VISIBILITY_ENABLED is off", async () => {
+    await expect(
+      ProjectWebsiteService.research(projectId, "researched.com", customer),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(researchWebsite).not.toHaveBeenCalled();
+  });
 });

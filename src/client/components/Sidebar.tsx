@@ -29,12 +29,10 @@ import {
 import { ThemePreferenceRadio } from "@/client/components/ThemePreferenceMenuItems";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { signOutAndRedirect, useSession } from "@/lib/auth-client";
-import {
-  isEveryAppClientAuthMode,
-  isHostedClientAuthMode,
-} from "@/lib/auth-mode";
+import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
 import { everyAppAccountQueryOptions } from "@/client/features/every-app/everyAppAccountQueries";
 import { BILLING_ROUTE } from "@/shared/billing";
+import { isBillingActiveOnClient, nesFeatures } from "@/shared/nes-features";
 import {
   Sidebar as UiSidebar,
   SidebarContent,
@@ -134,7 +132,7 @@ export function Sidebar({
   // the sidebar has its full shape from the first paint instead of growing
   // once projects load. The placeholder rows never render these links.
   const navPlaceholder = projectId === null && projectPending;
-  // Drop groups left with no items — e.g. "AI Tools" when AI_AGENT_ENABLED=false.
+  // Drop groups left with no items — e.g. "AI Tools" while AI_AGENT_ENABLED is off.
   const navGroups = (
     projectId !== null || navPlaceholder
       ? getProjectNavGroups(projectId ?? "")
@@ -144,8 +142,7 @@ export function Sidebar({
   const { setOpenMobile } = useSidebar();
   // SAM is hidden from navigation: the chat route is only reachable by URL,
   // and while it is open its chat list takes the nav's place.
-  const onSamRoute =
-    import.meta.env.AI_AGENT_ENABLED !== "false" && pathname.includes("/sam");
+  const onSamRoute = nesFeatures.aiAgent && pathname.includes("/sam");
 
   return (
     <UiSidebar variant="inset" collapsible="offcanvas" className="md:!p-0">
@@ -347,7 +344,7 @@ function AccountFooter({ ready }: { ready: boolean }) {
                   <Settings className="size-4" />
                   Settings
                 </DropdownMenuItem>
-                {isHostedClientAuthMode() ? (
+                {isBillingActiveOnClient() ? (
                   <DropdownMenuItem
                     render={
                       <Link

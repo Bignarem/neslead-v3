@@ -1,14 +1,20 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import {
   CommandBlock,
   helpLinkClassName,
   SecretHelpPage,
 } from "@/client/features/help/SecretHelpPage";
 import { pageHead } from "@/client/lib/pageHead";
+import { isHostedClientAuthMode } from "@/lib/auth-mode";
 
 const OPENROUTER_KEYS_URL = "https://openrouter.ai/settings/keys";
 
 export const Route = createFileRoute("/_app/help/openrouter-api-key")({
+  // neslead: operator help for a self-hosted install; hosted customers never
+  // set these keys.
+  beforeLoad: () => {
+    if (isHostedClientAuthMode()) throw notFound();
+  },
   head: () => pageHead("OpenRouter API key"),
   component: OpenrouterApiKeyHelpPage,
 });

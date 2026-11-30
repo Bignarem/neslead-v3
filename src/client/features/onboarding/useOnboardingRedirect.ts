@@ -8,6 +8,7 @@ import {
   isEmailVerificationBypassed,
   isHostedClientAuthMode,
 } from "@/lib/auth-mode";
+import { nesFeatures } from "@/shared/nes-features";
 
 // Returns whether the app can render: true once onboarding is known to be
 // finished, or its check failed (the app is the safer fallback).
@@ -24,7 +25,7 @@ export function useOnboardingRedirect() {
 
   useEffect(() => {
     if (
-      import.meta.env.ONBOARDING_ENABLED === "false" ||
+      !nesFeatures.onboarding ||
       !isHostedMode ||
       !session?.user?.id ||
       !isEmailVerified ||
@@ -55,6 +56,7 @@ export function useOnboardingRedirect() {
   ]);
 
   return (
+    !nesFeatures.onboarding ||
     !isHostedMode ||
     onboardingQuery.isError ||
     Boolean(onboardingQuery.data?.completedAt)

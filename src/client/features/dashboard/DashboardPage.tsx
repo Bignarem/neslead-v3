@@ -35,6 +35,7 @@ import {
 } from "@/serverFunctions/dashboard";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
+import { nesFeatures } from "@/shared/nes-features";
 
 export function DashboardPage({
   projectId,
@@ -119,7 +120,7 @@ export function DashboardPage({
         {/* The agent cards are separate from the checklist's agent step:
             skipping the step leaves the cards, and dismissing the cards leaves
             the step. */}
-        {import.meta.env.AI_AGENT_ENABLED !== "false" &&
+        {nesFeatures.aiAgent &&
         usesBetterAuthClient() &&
         !activation.mcp.cardDismissed ? (
           !agentConnected ? (
@@ -152,7 +153,7 @@ export function DashboardPage({
           />
         ) : null}
 
-        {import.meta.env.ONBOARDING_ENABLED !== "false" ? (
+        {nesFeatures.onboarding ? (
           <DashboardOnboarding
             key={projectId}
             projectId={projectId}

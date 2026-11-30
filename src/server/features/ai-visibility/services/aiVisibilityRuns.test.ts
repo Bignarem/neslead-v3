@@ -8,18 +8,18 @@ import { getTracker } from "./aiVisibilityState";
 import { configuration, customer } from "./aiVisibilityTestFixtures";
 import { sendCreditsExhaustedEvent } from "@/server/email/onboarding-drip";
 
-const { testDb, workflow, hosted, billingProvider, credits } = await vi.hoisted(
-  async () => {
+const { testDb, workflow, hosted, billingProvider, aiVisibility, credits } =
+  await vi.hoisted(async () => {
     const { createAiVisibilityTestDb } = await import("../aiVisibilityTestDb");
     return {
       testDb: await createAiVisibilityTestDb(),
       workflow: { create: vi.fn(), get: vi.fn() },
       hosted: vi.fn(),
       billingProvider: vi.fn<() => string>(),
+      aiVisibility: vi.fn<() => string | undefined>(),
       credits: vi.fn(),
     };
-  },
-);
+  });
 vi.mock("cloudflare:workers", () => ({
   env: { DATABASE_PROVIDER: "d1", AI_VISIBILITY_WORKFLOW: workflow },
 }));
@@ -27,7 +27,11 @@ vi.mock("@/db", () => ({ db: testDb.db }));
 vi.mock("@/db/runBatch", () => ({ runBatch: testDb.runBatch }));
 vi.mock("@/server/lib/runtime-env", () => ({
   getOptionalEnvValue: async (name: string) =>
-    name === "BILLING_PROVIDER" ? billingProvider() : "dataforseo-key",
+    name === "BILLING_PROVIDER"
+      ? billingProvider()
+      : name === "AI_VISIBILITY_ENABLED"
+        ? aiVisibility()
+        : "dataforseo-key",
   isHostedServerAuthMode: hosted,
 }));
 vi.mock("@/server/billing/subscription", () => ({
@@ -53,6 +57,7 @@ beforeEach(async () => {
   workflowStatus("running");
   hosted.mockResolvedValue(false);
   billingProvider.mockReturnValue("autumn");
+  aiVisibility.mockReturnValue("true");
   credits.mockResolvedValue({ monthlyRemaining: 0, topupRemaining: 0 });
 });
 
@@ -181,6 +186,15 @@ describe("AI visibility checks", () => {
       "INSUFFICIENT_CREDITS",
     );
     expect(sendCreditsExhaustedEvent).toHaveBeenCalledWith(customer);
+  });
+
+  it("starts no check while AI_VISIBILITY_ENABLED is off", async () => {
+    aiVisibility.mockReturnValue(undefined);
+
+    await expect(
+      runCheck({ projectId, maxCostUsd: 1 }, customer),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(workflow.create).not.toHaveBeenCalled();
   });
 
   it("starts a hosted check without reading credits when BILLING_PROVIDER=none", async () => {

@@ -7,7 +7,7 @@ import { AuthPageCard, AuthPageShell } from "@/client/features/auth/AuthPage";
 import { clearLastProjectId } from "@/client/lib/active-project";
 import { pageHead } from "@/client/lib/pageHead";
 import { authClient } from "@/lib/auth-client";
-import { isHostedClientAuthMode } from "@/lib/auth-mode";
+import { isBillingActiveOnClient } from "@/shared/nes-features";
 import { getStripeProjectsLoginAccount } from "@/serverFunctions/stripe-projects";
 
 const loginResultSchema = z.object({ path: z.string() });
@@ -19,13 +19,8 @@ const loginResultSchema = z.object({ path: z.string() });
  */
 export const Route = createFileRoute("/stripe-projects/login")({
   head: () => pageHead("Sign in"),
-  // Client side of isBillingActive() (src/server/lib/billing-provider.ts).
   beforeLoad: () => {
-    if (
-      !isHostedClientAuthMode() ||
-      import.meta.env.BILLING_PROVIDER !== "autumn"
-    )
-      throw notFound();
+    if (!isBillingActiveOnClient()) throw notFound();
   },
   validateSearch: z.object({ token: z.string().optional() }),
   loaderDeps: ({ search }) => ({ token: search.token }),

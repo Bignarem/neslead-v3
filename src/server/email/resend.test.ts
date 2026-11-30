@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import {
@@ -146,6 +147,23 @@ describe("sendHostedInvitationEmail", () => {
     assertNoThirdPartyProviderNamed(body.subject);
     assertNoThirdPartyProviderNamed(body.html);
   });
+
+  it("escapes the names a member typed, so they cannot add a link", async () => {
+    await sendHostedInvitationEmail({
+      email: "nuevo@example.com",
+      inviteUrl: "https://neslead.com/accept-invitation/inv1",
+      organizationName: '<a href="https://evil.example">Entra aquí</a>',
+      inviterName: "<b>Neudys</b>",
+      inviterEmail: "neudys@nesweb.net",
+    });
+
+    const { html } = parseResendRequestBody(fetchMock.mock.calls[0][1]);
+    expect(html).not.toContain('<a href="https://evil.example"');
+    expect(html).not.toContain("<b>");
+    expect(html).toContain(
+      "&lt;a href=&quot;https://evil.example&quot;&gt;Entra aquí&lt;/a&gt;",
+    );
+  });
 });
 
 describe("error propagation", () => {
@@ -161,4 +179,32 @@ describe("error propagation", () => {
       }),
     ).rejects.toThrow();
   });
+});
+
+// An upstream merge can put these two back on Loops' senders, and without
+// LOOPS_API_KEY in the worker those emails would stop arriving silently.
+describe("who sends verification, reset and invitation emails", () => {
+  const namesImportedFrom = (file: string, module: string) =>
+    [
+      ...readFileSync(file, "utf8").matchAll(
+        /import\s*\{([^}]*)\}\s*from\s*"([^"]+)"/g,
+      ),
+    ]
+      .filter((match) => match[2] === module)
+      .flatMap((match) => match[1].split(",").map((name) => name.trim()))
+      .filter(Boolean);
+
+  it.each(["src/lib/auth.ts", "src/serverFunctions/organization.ts"])(
+    "%s imports them from resend.ts, not from loops.ts",
+    (file) => {
+      expect(
+        namesImportedFrom(file, "@/server/email/loops").filter(
+          (name) => name !== "upsertHostedSignupContact",
+        ),
+      ).toEqual([]);
+      expect(
+        namesImportedFrom(file, "@/server/email/resend").length,
+      ).toBeGreaterThan(0);
+    },
+  );
 });

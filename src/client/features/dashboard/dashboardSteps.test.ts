@@ -30,12 +30,13 @@ describe("dashboard checklist", () => {
   });
 
   it("only includes the skills step after an agent is connected", () => {
-    expect(getVisibleSteps(fresh, true).map((step) => step.id)).not.toContain(
-      "skills",
-    );
+    expect(
+      getVisibleSteps(fresh, true, true).map((step) => step.id),
+    ).not.toContain("skills");
     expect(
       getVisibleSteps(
         { ...fresh, mcp: { ...fresh.mcp, authorizedAt: "2026-09-05" } },
+        true,
         true,
       ).map((step) => step.id),
     ).toContain("skills");
@@ -43,18 +44,17 @@ describe("dashboard checklist", () => {
       getVisibleSteps(
         { ...fresh, mcp: { ...fresh.mcp, firstToolCallAt: "2026-09-05" } },
         true,
+        true,
       ).map((step) => step.id),
     ).toContain("skills");
   });
 
-  it("drops the mcp and skills steps when AI_AGENT_ENABLED is false", () => {
+  it("drops the mcp and skills steps while AI_AGENT_ENABLED is off", () => {
     const connected = {
       ...fresh,
       mcp: { ...fresh.mcp, authorizedAt: "2026-09-05" },
     };
-    const ids = getVisibleSteps(connected, true, "false").map(
-      (step) => step.id,
-    );
+    const ids = getVisibleSteps(connected, true, false).map((step) => step.id);
     expect(ids).not.toContain("mcp");
     expect(ids).not.toContain("skills");
     expect(ids).toContain("competitor");

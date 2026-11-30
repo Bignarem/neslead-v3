@@ -392,20 +392,8 @@ const dataEnv = {
   ),
   META_PIXEL_ID: optionalVar("META_PIXEL_ID"),
   META_CONVERSIONS_API_TOKEN: optionalSecret("META_CONVERSIONS_API_TOKEN"),
-  LOOPS_API_KEY: optionalSecret("LOOPS_API_KEY"),
-  LOOPS_TRANSACTIONAL_VERIFY_EMAIL_ID: optionalVar(
-    "LOOPS_TRANSACTIONAL_VERIFY_EMAIL_ID",
-  ),
-  LOOPS_TRANSACTIONAL_RESET_PASSWORD_ID: optionalVar(
-    "LOOPS_TRANSACTIONAL_RESET_PASSWORD_ID",
-  ),
-  LOOPS_TRANSACTIONAL_INVITATION_ID: optionalVar(
-    "LOOPS_TRANSACTIONAL_INVITATION_ID",
-  ),
-  LOOPS_PRODUCT_UPDATES_LIST_ID: optionalVar("LOOPS_PRODUCT_UPDATES_LIST_ID"),
-  LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID: optionalVar(
-    "LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID",
-  ),
+  // neslead: no LOOPS_* reaches the worker, so no customer data goes to Loops.
+  // Transactional email goes through src/server/email/resend.ts instead.
   POSTHOG_PUBLIC_KEY: optionalVar("POSTHOG_PUBLIC_KEY"),
   POSTHOG_HOST: optionalVar("POSTHOG_HOST"),
   POSTHOG_PROJECT_ID: optionalVar("POSTHOG_PROJECT_ID"),
@@ -436,8 +424,8 @@ const dataEnv = {
   // Autumn; "autumn" keeps upstream's metering.
   BILLING_PROVIDER: optionalVar("BILLING_PROVIDER"),
   // neslead feature flags (src/server/lib/nes-features.ts): the server reads
-  // them at runtime too, so they are forwarded like INVITE_ONLY_SIGNUP. The
-  // four new ones are off unless "true"; AI_AGENT_ENABLED is off with "false".
+  // them at runtime too, so they are forwarded like INVITE_ONLY_SIGNUP. All
+  // five are off unless exactly "true".
   AI_AGENT_ENABLED: optionalVar("AI_AGENT_ENABLED"),
   AI_VISIBILITY_ENABLED: optionalVar("AI_VISIBILITY_ENABLED"),
   LOCAL_SEO_ENABLED: optionalVar("LOCAL_SEO_ENABLED"),

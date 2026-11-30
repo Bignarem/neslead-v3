@@ -32,6 +32,7 @@ import {
 } from "@/lib/auth-redirect";
 import { z } from "zod";
 import { pageHead } from "@/client/lib/pageHead";
+import { nesFeatures } from "@/shared/nes-features";
 
 const UTM_PARAMS = [
   "utm_source",
@@ -84,7 +85,7 @@ function SignUpPage() {
   }
   const signupLanding = getPostSignupRedirect(
     redirectTo,
-    import.meta.env.ONBOARDING_ENABLED,
+    nesFeatures.onboarding,
   );
   const postSignupRedirect =
     signupLanding === "/onboarding" && onboardingSearch.size > 0

@@ -30,7 +30,7 @@ function PersonalSettings() {
   const hasAccounts = usesBetterAuthClient();
   // Agent connections and API keys only serve MCP clients — pointless noise
   // while the agent feature is off. Same flag ai.tsx and sam.tsx gate on.
-  const aiAgentEnabled = import.meta.env.AI_AGENT_ENABLED !== "false";
+  const aiAgentEnabled = nesFeatures.aiAgent;
   return (
     <div className="space-y-10">
       <section className="space-y-3">

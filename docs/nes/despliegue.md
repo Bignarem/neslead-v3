@@ -41,6 +41,14 @@ Referencia si algún día hay que destruir o recrear la etapa: son los mismos
 nombres que reporta `pnpm alchemy deploy --env-file .env.selfhost --stage selfhost`
 ("Done: 20 succeeded", sin errores).
 
+**No se redespliega desde la rama de upstream v0.1.32 sin mirar antes su D1.** Esa rama
+regeneró nuestra migración `0045_lovely_stark_industries.sql` como
+`drizzle/sqlite/0075_panoramic_zemo.sql`, y en el número 0045 entra una de upstream. Si
+`d1_migrations` de `selfhost` tiene la fila `0045_lovely_stark_industries.sql`, el despliegue
+intenta crear otra vez `nes_leads` y falla a medias. Antes de desplegar hay que vaciar esa D1
+o renombrar la fila (`UPDATE d1_migrations SET name = '0075_panoramic_zemo.sql' WHERE name =
+'0045_lovely_stark_industries.sql'`). En el paso 0 de la V3 no se toca.
+
 ## Etapa `neslead` (staging, modo hosted)
 
 - URL: https://open-seo-neslead.neshost.workers.dev
@@ -49,11 +57,12 @@ nombres que reporta `pnpm alchemy deploy --env-file .env.selfhost --stage selfho
   `cloudflareaccess.com` (no hay puerta de Cloudflare Access — correcto, la puerta es el login
   propio). El HTML sirve la app de neslead (`<title>neslead</title>`), no OpenSEO ni
   Cloudflare Access.
-- Migraciones: **se aplicaron**. Confirmado por consulta directa a `open-seo-db-neslead`:
-  `d1_migrations` tiene 46 filas, la última es `0045_lovely_stark_industries.sql`. Las tres
-  tablas propias de la Tarea 9 existen: `nes_leads`, `nes_lead_events`,
-  `nes_organization_plans`. Alchemy las aplica solo porque `alchemy.run.ts` ya declaraba
-  `migrationsDir: "drizzle"` en el recurso D1 — no hizo falta tocar nada para esto.
+- Migraciones: la base `open-seo-db-neslead` **se recreó el 2026-11-30** (se vaciaron las
+  tablas) para entrar limpia en upstream v0.1.32. La rama trae 76 migraciones en
+  `drizzle/sqlite`; la última, `0075_panoramic_zemo.sql`, crea las tres tablas propias
+  (`nes_leads`, `nes_lead_events`, `nes_organization_plans`). Alchemy las aplica en el
+  despliegue porque el recurso D1 de `alchemy.run.ts` declara `migrationsDir: "drizzle/sqlite"`
+  y `migrationsTable: "d1_migrations"`.
 - Variables confirmadas en el worker desplegado (por la API de Cloudflare, solo nombres):
   `RESEND_API_KEY` (secret_text), `RESEND_FROM` (plain_text), `INVITE_ONLY_SIGNUP`
   (plain_text), `AUTH_MODE`, `DATABASE_PROVIDER`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`,

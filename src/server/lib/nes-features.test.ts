@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { OAUTH_AUTHORIZE_PATH } from "@/lib/auth-redirect";
 import { nesDisabledPathResponse } from "./nes-features";
 
 const statusFor = async (pathname: string) =>
@@ -33,11 +34,21 @@ describe("nesDisabledPathResponse", () => {
     expect(await statusFor(download)).toBe("pass");
   });
 
-  it("answers 404 on MCP and its OAuth endpoints only when AI_AGENT_ENABLED is false", async () => {
-    const paths = ["/mcp", "/api/auth/oauth2/token", "/api/oauth/guest"];
-    for (const path of paths) expect(await statusFor(path)).toBe("pass");
-    vi.stubEnv("AI_AGENT_ENABLED", "false");
+  it("answers 404 on MCP, its OAuth endpoints and the SAM socket unless AI_AGENT_ENABLED is true", async () => {
+    const paths = [
+      "/mcp",
+      "/mcp/sse",
+      "/agents/sam-chat-agent/x",
+      "/.well-known/oauth-authorization-server",
+      OAUTH_AUTHORIZE_PATH,
+      "/api/auth/oauth2/token",
+      "/api/auth/oauth2/register",
+      "/api/oauth/guest",
+      "/api/oauth/consent",
+    ];
     for (const path of paths) expect(await statusFor(path)).toBe(404);
+    vi.stubEnv("AI_AGENT_ENABLED", "true");
+    for (const path of paths) expect(await statusFor(path)).toBe("pass");
   });
 
   it("matches the paths the router would match, whatever their case, slashes or escapes", async () => {
@@ -51,7 +62,6 @@ describe("nesDisabledPathResponse", () => {
   });
 
   it("leaves routes that only share a first letter alone", async () => {
-    vi.stubEnv("AI_AGENT_ENABLED", "false");
     for (const path of [
       "/settings",
       "/sign-in",

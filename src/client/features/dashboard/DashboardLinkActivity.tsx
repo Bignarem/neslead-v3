@@ -48,7 +48,7 @@ export function DashboardLinkActivity({
           }
           action={
             <Link
-              to="/p/$projectId"
+              to="/p/$projectId/seo"
               params={{ projectId }}
               search={{ tab: "backlinks" }}
               className={moreDetailsClass}
@@ -119,7 +119,7 @@ export function DashboardLinkActivity({
                   nativeButton={false}
                   render={
                     <Link
-                      to="/p/$projectId"
+                      to="/p/$projectId/seo"
                       params={{ projectId }}
                       search={{ tab: "backlinks" }}
                     />

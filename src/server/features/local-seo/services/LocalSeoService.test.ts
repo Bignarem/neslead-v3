@@ -32,7 +32,8 @@ const mocks = vi.hoisted(() => ({
   workflowStatus: vi.fn(),
   search: vi.fn(),
   hosted: vi.fn(),
-  billingProvider: vi.fn(),
+  billingProvider: vi.fn<() => Promise<string>>(),
+  localSeo: vi.fn<() => string | undefined>(),
   credits: vi.fn(),
 }));
 
@@ -73,7 +74,8 @@ vi.mock("@/server/lib/dataforseo", () => ({
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: mocks.hosted,
-  getOptionalEnvValue: mocks.billingProvider,
+  getOptionalEnvValue: async (name: string) =>
+    name === "LOCAL_SEO_ENABLED" ? mocks.localSeo() : mocks.billingProvider(),
 }));
 vi.mock("@/server/billing/subscription", () => ({
   getOrCreateOrganizationCustomer: async (customer: {
@@ -115,6 +117,7 @@ beforeEach(async () => {
   );
   mocks.hosted.mockResolvedValue(false);
   mocks.billingProvider.mockResolvedValue("autumn");
+  mocks.localSeo.mockReturnValue("true");
   mocks.credits.mockResolvedValue({ monthlyRemaining: 0, topupRemaining: 0 });
   await client.executeMultiple(
     "DELETE FROM projects; INSERT INTO projects VALUES ('project-a', 'org-a', NULL), ('project-b', 'org-b', NULL);",
@@ -401,6 +404,15 @@ describe("saved local SEO scans", () => {
     await expect(LocalSeoService.startCheck(input, customer)).rejects.toThrow(
       "INSUFFICIENT_CREDITS",
     );
+    expect(mocks.createWorkflow).not.toHaveBeenCalled();
+  });
+
+  it("queues no scan while LOCAL_SEO_ENABLED is off", async () => {
+    const { input } = await trackerAndInput();
+    mocks.localSeo.mockReturnValue(undefined);
+    await expect(
+      LocalSeoService.startCheck(input, customer),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(mocks.createWorkflow).not.toHaveBeenCalled();
   });
 

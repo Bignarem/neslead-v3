@@ -8,6 +8,7 @@ import {
   type BillingCustomerContext,
 } from "@/server/billing/subscription";
 import { isBillingActive } from "@/server/lib/billing-provider";
+import { requireNesFeature } from "@/server/lib/nes-features";
 import { AppError } from "@/server/lib/errors";
 import {
   creditsForProviderUsd,
@@ -320,6 +321,8 @@ async function startCheck(
   input: z.infer<typeof startLocalCheckSchema>,
   customer: BillingCustomerContext,
 ) {
+  // neslead: the app, MCP and SAM all start checks here.
+  await requireNesFeature("LOCAL_SEO_ENABLED");
   const tracker = await requireTracker(input.projectId, input.trackerId);
   const keywords = await repo.getKeywords(tracker.id);
   if (!keywords.length)

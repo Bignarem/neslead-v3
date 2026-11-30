@@ -9,6 +9,7 @@ import { researchWebsite } from "@/server/features/projects/services/websiteRese
 import { withResearchAdmission } from "@/server/billing/researchSpend";
 import { normalizeBacklinksTarget } from "@/server/lib/dataforseoBacklinksTarget";
 import { AppError } from "@/server/lib/errors";
+import { requireNesFeature } from "@/server/lib/nes-features";
 import { isDefaultProjectName } from "@/shared/ai-visibility";
 import { normalizeAiSuggestion } from "@/shared/ai-prompt-suggestions";
 import {
@@ -36,6 +37,8 @@ async function research(
   website: string,
   customer: BillingCustomerContext,
 ) {
+  // neslead: research only feeds AI visibility setup and spends on the model.
+  await requireNesFeature("AI_VISIBILITY_ENABLED");
   const project = await requireProject(customer, projectId);
   const work = withResearchAdmission(
     customer,

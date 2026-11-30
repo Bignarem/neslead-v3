@@ -24,7 +24,7 @@ import {
 } from "@/client/components/ui/input-group";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import { queryClient } from "@/client/tanstack-db";
-import { isHostedClientAuthMode } from "@/lib/auth-mode";
+import { isBillingActiveOnClient } from "@/shared/nes-features";
 import { useCanManageBilling } from "@/client/features/team/organizationQueries";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { prefetchBillingAccount } from "@/client/features/billing/billingAccountQuery";
@@ -61,7 +61,7 @@ export const Route = createFileRoute("/_app/billing")({
   // requests: one worker isolate must not cache another account's billing.
   ssr: false,
   beforeLoad: () => {
-    if (!isHostedClientAuthMode()) {
+    if (!isBillingActiveOnClient()) {
       throw notFound();
     }
   },

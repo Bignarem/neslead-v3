@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
@@ -28,6 +28,7 @@ import {
   type Tier,
 } from "@/client/features/billing/subscribe-tiers";
 import { captureClientEvent } from "@/client/lib/posthog";
+import { isBillingActiveOnClient } from "@/shared/nes-features";
 import { useSession } from "@/lib/auth-client";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { getSubscribeRouteState } from "@/client/features/billing/route-state";
@@ -55,6 +56,9 @@ const PERIOD_ITEM_CLASS =
 
 export const Route = createFileRoute("/_authenticated/subscribe")({
   head: () => pageHead("Choose a plan"),
+  beforeLoad: () => {
+    if (!isBillingActiveOnClient()) throw notFound();
+  },
   // The loader fills the module-scoped query client, so keep it out of server
   // requests: one worker isolate must not cache another account's billing.
   ssr: false,
