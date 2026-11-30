@@ -49,6 +49,11 @@ intenta crear otra vez `nes_leads` y falla a medias. Antes de desplegar hay que 
 o renombrar la fila (`UPDATE d1_migrations SET name = '0075_panoramic_zemo.sql' WHERE name =
 '0045_lovely_stark_industries.sql'`). En el paso 0 de la V3 no se toca.
 
+**`selfhost` pierde `/mcp` al redesplegar desde esa rama.** Allí el agente queda apagado salvo
+`AI_AGENT_ENABLED=true`, también en modo `cloudflare_access`: `src/server.ts` responde 404 a
+`/mcp`, a su OAuth y a `/agents/**`. Si `selfhost` debe seguir sirviendo MCP, su archivo de
+entorno (`.env.selfhost`) tiene que llevar `AI_AGENT_ENABLED=true` antes del despliegue.
+
 ## Etapa `neslead` (staging, modo hosted)
 
 - URL: https://open-seo-neslead.neshost.workers.dev

@@ -23,6 +23,15 @@ Solo por etiqueta, nunca `upstream/main`.
    `git diff --name-status <base anterior> main`, no solo de `parches-upstream.md`.
 6. Migraciones propias: se borran y se regeneran detrás de las de upstream con
    `pnpm db:generate`. El SQL nuevo debe ser idéntico al anterior.
+   Si la migración regenerada cambia de nombre, una base que ya tenía aplicada la anterior la
+   intentaría aplicar otra vez y el despliegue fallaría a medias. Antes de desplegar en esa
+   base, o se vacía, o se renombra su fila en `d1_migrations`. Primero se mira qué nombre
+   guarda; después se renombra (ejemplo del cambio de v0.1.32, ver `despliegue.md`):
+   ```sql
+   SELECT id, name FROM d1_migrations ORDER BY id DESC LIMIT 5;
+   UPDATE d1_migrations SET name = '0075_panoramic_zemo.sql'
+   WHERE name = '0045_lovely_stark_industries.sql';
+   ```
 7. `pnpm install --frozen-lockfile && pnpm test && pnpm build`, lint y formato a cero.
 8. Desplegar a staging y pasar la puerta de la última fase completada.
 9. Actualizar «Etiqueta base» en `docs/nes/README.md`.

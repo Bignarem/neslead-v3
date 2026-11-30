@@ -134,7 +134,7 @@ const WHITELIST: WhitelistEntry[] = [
   {
     file: "src/client/lib/error-messages.ts",
     match: "DATAFORSEO_API_KEY",
-    reason: "Nombre real del secreto de entorno (ver .env.preview), citado para quien administra el despliegue. No es prosa de marca; el resto del mensaje ya dice 'the data provider'.",
+    reason: "Nombre real del secreto de entorno, citado solo en los mensajes de self-host y Every App, para quien administra el despliegue. En hosted el mensaje es genérico y manda a soporte (error-messages.test.ts lo fija).",
   },
   {
     file: "src/routes/_app/help/dataforseo-api-key.tsx",

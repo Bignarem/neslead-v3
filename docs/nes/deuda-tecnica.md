@@ -55,6 +55,13 @@ Antes, revisar:**
   la investigación de prompts) y las lecturas e informes dependen solo del middleware de las
   funciones de servidor y de que `AI_AGENT_ENABLED` apagada cierre `/mcp` y `/agents/**`. Si se
   enciende el agente con esas áreas apagadas, el agente sí las alcanza.
+- Las funciones de servidor del agente (`src/serverFunctions/sam.ts`, `samAccess.ts` y
+  `mcp-connections.ts`) no miran `AI_AGENT_ENABLED`. Hoy no gastan, porque `/agents/**` y `/mcp`
+  responden 404. Se cortan con la bandera del agente cuando se encienda el agente.
+- `ProjectWebsiteService.save` guarda la configuración de seguimiento de AI Visibility aunque
+  la bandera esté apagada. Ni gasta ni da error: `startWebsiteTrackingRun` atrapa el
+  `NOT_FOUND` de `startRun`. Solo se llega por una llamada a mano, y al encender la bandera esos
+  seguimientos ya existirán.
 - Las rutas bajo `/p/$projectId` tienen `ssr: false` y `/connect` también, así que su 404 es el
   del router tras hidratar, no un 404 HTTP. No se filtra contenido: `beforeLoad` corre antes de
   montar el componente.
@@ -278,6 +285,9 @@ proveedor de Google, pero el cliente no lo sabe: `AuthPage.tsx`, `_auth.sign-in.
 si Google está disponible (por `envPrefix` o en la respuesta de `sign-up-status`) y no pintar el
 botón ni el aviso «Al continuar con Google» sin él.
 
+**Destino: paso 7 del plan de migración** (entorno de producción). Ahí se ponen las credenciales
+de Google en el entorno, o se oculta el botón.
+
 ## El registro solo por invitación corre en todos los modos (2026-11-30)
 
 `src/lib/auth.ts` llama a `assertSignupAllowed` antes del `return` temprano de los modos que no
@@ -286,3 +296,28 @@ modo `password` (Docker) sin `INVITE_ONLY_SIGNUP=false`, no se puede crear la pr
 usar `auth.api.signUpEmail` de `src/server/standalone/admin.ts`. neslead no usa ese modo
 (`selfhost` es `cloudflare_access`, que inserta usuarios sin el hook), así que no se tocó. Si
 algún día se usa, decidir si la regla es solo de hosted y cambiar el código y el test.
+
+## Pendientes de la revisión C del paso 0, con destino (2026-11-30)
+
+- **Contacto y URLs legales duplicados (C-L2), paso 6.** `src/routes/_app/support.tsx` declara
+  su propio `SUPPORT_EMAIL` en vez de importar el de `src/client/lib/support.ts`;
+  `src/client/features/integrations/googleAuthErrorCopy.ts` escribe el correo de soporte a mano,
+  y `src/client/features/auth/AuthPage.tsx` escribe `/terminos` y `/privacidad` en vez de usar
+  `TERMS_URL` y `PRIVACY_URL` (`src/shared/terms.ts`). Hoy valen lo mismo; el riesgo es que
+  uno cambie y el otro no.
+- **Estimaciones de AI Visibility con la regla anterior (C-L8), paso 6.**
+  `src/server/features/ai-visibility/services/aiVisibilityCost.ts` y `aiVisibilityRuns.ts`
+  deciden los precios con `isHostedServerAuthMode()` en vez de `isBillingActive()`. Con
+  `BILLING_PROVIDER=none`, la estimación y el tope aprobado usan precios de hosted aunque no se
+  cobre. Es coherente entre las dos y está detrás de `AI_VISIBILITY_ENABLED`.
+- **Leads sin `runBatch` (C-L9), paso 5 (panel).** `LeadService.create` y `cambiarEstado`
+  (`src/server/features/leads/services/LeadService.ts`) escriben el lead y su evento en dos
+  sentencias: si la segunda falla, queda un lead sin historial. `cambiarEstado` lee el lead
+  antes de un `updateStatus` que ya filtra por proyecto, y `getPortada` resume solo los últimos
+  1000 leads. Ya estaba en `main`; no lo trae esta rama.
+
+## Variables de Loops en el flujo de producción (2026-11-30)
+
+`.github/workflows/deploy-production.yml` sigue nombrando las `LOOPS_*` (clave y plantillas).
+Es inerte: `dataEnv` de `deploy/alchemy/alchemy.run.ts` ya no las pasa al worker, y el flujo solo
+corre a mano (`workflow_dispatch`). Producción se arma en el paso 7 del plan de migración.

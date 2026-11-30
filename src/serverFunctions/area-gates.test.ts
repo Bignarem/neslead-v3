@@ -1,4 +1,7 @@
 import type * as ReactStart from "@tanstack/react-start";
+import type * as AiVisibilityServiceModule from "@/server/features/ai-visibility/services/AiVisibilityService";
+import type * as LocalSeoServiceModule from "@/server/features/local-seo/services/LocalSeoService";
+import type * as ReportTemplateServiceModule from "@/server/features/reports/services/ReportTemplateService";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as aiSearch from "./ai-search";
 import * as aiVisibility from "./ai-visibility";
@@ -10,6 +13,48 @@ import * as reportTemplates from "./reportTemplates";
 import * as reports from "./reports";
 
 vi.mock("cloudflare:workers", () => ({ env: {}, waitUntil: () => undefined }));
+
+// One service per area, reached only once its flag lets the call through.
+const { getResearchSetup, listTrackers, listReportTemplates } = vi.hoisted(
+  () => ({
+    getResearchSetup: vi.fn(),
+    listTrackers: vi.fn(),
+    listReportTemplates: vi.fn(),
+  }),
+);
+vi.mock(
+  "@/server/features/ai-visibility/services/AiVisibilityService",
+  async (importOriginal) => {
+    const actual = await importOriginal<typeof AiVisibilityServiceModule>();
+    return {
+      ...actual,
+      AiVisibilityService: { ...actual.AiVisibilityService, getResearchSetup },
+    };
+  },
+);
+vi.mock(
+  "@/server/features/local-seo/services/LocalSeoService",
+  async (importOriginal) => {
+    const actual = await importOriginal<typeof LocalSeoServiceModule>();
+    return {
+      ...actual,
+      LocalSeoService: { ...actual.LocalSeoService, listTrackers },
+    };
+  },
+);
+vi.mock(
+  "@/server/features/reports/services/ReportTemplateService",
+  async (importOriginal) => {
+    const actual = await importOriginal<typeof ReportTemplateServiceModule>();
+    return {
+      ...actual,
+      ReportTemplateService: {
+        ...actual.ReportTemplateService,
+        listReportTemplates,
+      },
+    };
+  },
+);
 
 // Each server function runs its own middleware chain (the real middleware from
 // ./middleware and the files above), then its handler, for a signed-in member
@@ -67,7 +112,7 @@ const gatedAreas = {
   BILLING_PROVIDER: billingCalls,
 };
 
-describe("server functions of an area that is switched off", () => {
+describe("server functions behind an area flag", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it.each(Object.entries(gatedAreas))(
@@ -81,6 +126,28 @@ describe("server functions of an area that is switched off", () => {
           name,
         ).rejects.toMatchObject({ code: "NOT_FOUND" });
       }
+    },
+  );
+
+  it.each([
+    [
+      "AI_VISIBILITY_ENABLED",
+      aiVisibility.getAiResearchSetup,
+      getResearchSetup,
+    ],
+    ["LOCAL_SEO_ENABLED", localSeo.listLocalTrackers, listTrackers],
+    [
+      "REPORTS_ENABLED",
+      reportTemplates.listReportTemplates,
+      listReportTemplates,
+    ],
+  ] as const)(
+    "reach the service once %s is true",
+    async (flag, call, service) => {
+      vi.stubEnv("AUTH_MODE", "hosted");
+      vi.stubEnv(flag, "true");
+      await asCall(call)({ data: { projectId: "project_1" } });
+      expect(service).toHaveBeenCalledOnce();
     },
   );
 

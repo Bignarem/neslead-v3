@@ -43,4 +43,14 @@ describe("requestAccountDeletion", () => {
     await request();
     expect(requestDeletion).toHaveBeenCalledOnce();
   });
+
+  it("rejects outside hosted even with ACCOUNT_DELETION_ENABLED on", async () => {
+    vi.stubEnv("AUTH_MODE", "password");
+    vi.stubEnv("ACCOUNT_DELETION_ENABLED", "true");
+
+    await expect(
+      requestAccountDeletion({ data: { confirmEmail: "owner@example.com" } }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(requestDeletion).not.toHaveBeenCalled();
+  });
 });

@@ -49,7 +49,9 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
     "The AI visibility request could not be completed. Review the tracking settings and try again.",
   DATAFORSEO_AUTH_FAILED: isEveryAppClientAuthMode()
     ? "The data provider isn't set up on your gateway yet, or rejected the key it holds. An owner or admin sets it with pnpm everyapp secret set DATAFORSEO_API_KEY, or TREG_API_TOKEN to use treg instead."
-    : "The data provider rejected the credentials. Check that DATAFORSEO_API_KEY is the base64 of the data provider login:password, and that the data provider account is verified and has API access. If you use TREG_API_TOKEN instead, check the token and its balance at treg.to.",
+    : isHostedClientAuthMode()
+      ? "The data service is unavailable right now. Please contact support."
+      : "The data provider rejected the credentials. Check that DATAFORSEO_API_KEY is the base64 of the data provider login:password, and that the data provider account is verified and has API access. If you use TREG_API_TOKEN instead, check the token and its balance at treg.to.",
   RATE_LIMITED: "Too many requests. Please wait and try again.",
   UPSTREAM_UNAVAILABLE:
     "The data provider is temporarily unavailable. Please retry in a moment.",
