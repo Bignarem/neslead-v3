@@ -10,49 +10,50 @@ const DATAFORSEO_API_ACCESS_URL = "https://app.dataforseo.com/api-access";
 const TREG_URL = "https://treg.to";
 
 export const Route = createFileRoute("/_app/help/dataforseo-api-key")({
-  head: () => pageHead("DataForSEO API key"),
+  head: () => pageHead("Clave de API de datos SEO"),
   component: DataforseoApiKeyHelpPage,
 });
 
 function DataforseoApiKeyHelpPage() {
   const requestStep = (
     <li>
-      Go to{" "}
+      Ve a{" "}
       <a
         className={helpLinkClassName}
         href={DATAFORSEO_API_ACCESS_URL}
         target="_blank"
         rel="noreferrer"
       >
-        DataForSEO API Access
+        el panel de acceso del proveedor
       </a>{" "}
-      and request API credentials by email.
+      y solicita las credenciales de API por correo.
     </li>
   );
   const encodeStep = (
     <li>
-      Base64 encode your DataForSEO login and API password in this format:
+      Codifica en base64 tu usuario y contraseña de API del proveedor de datos
+      SEO con este formato:
       <CommandBlock command="printf '%s' 'YOUR_LOGIN:YOUR_PASSWORD' | base64" />
     </li>
   );
   return (
     <SecretHelpPage
-      title="Set up your DataForSEO API key"
+      title="Configura tu clave de API de datos SEO"
       intro={
         <>
-          OpenSEO needs the <code>DATAFORSEO_API_KEY</code> secret before
-          keyword, domain, and SEO data workflows can run.
+          Hace falta el secreto <code>DATAFORSEO_API_KEY</code> antes de que
+          funcionen las búsquedas de palabras clave, dominios y datos SEO.
         </>
       }
-      everyAppIntro="OpenSEO's keyword, domain, backlink and rank data comes from DataForSEO. On Every App the gateway holds the key once, for every app."
+      everyAppIntro="Los datos de palabras clave, dominios, backlinks y posiciones vienen del proveedor de datos SEO. El gateway guarda la clave una sola vez para todas las apps."
       secretName="DATAFORSEO_API_KEY"
       steps={
         <>
           {requestStep}
           {encodeStep}
           <li>
-            Save the output as the <code>DATAFORSEO_API_KEY</code> secret in
-            your environment.
+            Guarda el resultado como el secreto <code>DATAFORSEO_API_KEY</code>{" "}
+            en tu entorno.
           </li>
         </>
       }
@@ -61,13 +62,13 @@ function DataforseoApiKeyHelpPage() {
           {requestStep}
           {encodeStep}
           <li>
-            An owner or admin runs this from the Every App checkout and pastes
-            the value:
+            Una persona con rol de propietario o administrador corre esto desde
+            el repositorio del gateway y pega el valor:
             <CommandBlock command="pnpm everyapp secret set DATAFORSEO_API_KEY" />
           </li>
-          <li>Reload OpenSEO: it uses the key on its next request.</li>
+          <li>Recarga la app: usará la clave en la siguiente petición.</li>
           <li>
-            No DataForSEO account? Create a team at{" "}
+            ¿No tienes cuenta con el proveedor? Crea un equipo en{" "}
             <a
               className={helpLinkClassName}
               href={TREG_URL}
@@ -76,16 +77,17 @@ function DataforseoApiKeyHelpPage() {
             >
               treg
             </a>
-            , which sells DataForSEO calls from a prepaid balance, and set its
-            API token instead:
+            , que vende consultas al proveedor con saldo prepagado, y configura
+            su token de API en su lugar:
             <CommandBlock command="pnpm everyapp secret set TREG_API_TOKEN" />
           </li>
         </>
       }
-      dashboardPasteStep="Paste the base64 value from the terminal command above and save."
+      dashboardPasteStep="Pega el valor en base64 del comando de la terminal de arriba y guarda."
       terminalPromptHint={
         <>
-          Use the base64 value of <code>login:password</code> when prompted.
+          Usa el valor en base64 de <code>login:password</code> cuando se te
+          pida.
         </>
       }
     />

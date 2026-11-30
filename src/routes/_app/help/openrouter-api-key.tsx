@@ -25,7 +25,7 @@ function OpenrouterApiKeyHelpPage() {
       >
         openrouter.ai
       </a>{" "}
-      and add credits (pay-as-you-go, like DataForSEO).
+      and add credits (pay-as-you-go, like most usage-based APIs).
     </li>
   );
   const keyStep = (
@@ -47,12 +47,12 @@ function OpenrouterApiKeyHelpPage() {
       title="Set up your OpenRouter API key"
       intro={
         <>
-          OpenSEO needs the <code>OPENROUTER_API_KEY</code> secret before AI
+          This app needs the <code>OPENROUTER_API_KEY</code> secret before AI
           features like SAM, the in-app SEO agent, can run. It is optional —
-          everything else in OpenSEO works without it.
+          everything else works without it.
         </>
       }
-      everyAppIntro="SAM, prompt suggestions and website research run on OpenRouter. On Every App the gateway holds the key once, for every app."
+      everyAppIntro="SAM, prompt suggestions and website research run on OpenRouter. The gateway holds the key once, for every app."
       secretName="OPENROUTER_API_KEY"
       steps={
         <>
@@ -71,7 +71,7 @@ function OpenrouterApiKeyHelpPage() {
               </li>
             </ul>
           </li>
-          <li>Restart OpenSEO.</li>
+          <li>Restart the app.</li>
         </>
       }
       everyAppSteps={
@@ -79,11 +79,11 @@ function OpenrouterApiKeyHelpPage() {
           {accountStep}
           {keyStep}
           <li>
-            An owner or admin runs this from the Every App checkout and pastes
+            An owner or admin runs this from the gateway checkout and pastes
             the key:
             <CommandBlock command="pnpm everyapp secret set OPENROUTER_API_KEY" />
           </li>
-          <li>Reload OpenSEO.</li>
+          <li>Reload the app.</li>
         </>
       }
       dashboardPasteStep="Paste your OpenRouter API key and save."

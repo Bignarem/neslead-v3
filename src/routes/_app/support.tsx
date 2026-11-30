@@ -8,14 +8,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/client/components/ui/card";
-import { SUPPORT_EMAIL } from "@/client/lib/support";
 import { pageHead } from "@/client/lib/pageHead";
 
-const DISCORD_URL = "https://discord.gg/c9uGs3cFXr";
-const GITHUB_URL = "https://github.com/every-app/open-seo";
+const SUPPORT_EMAIL = "info@nesweb.net";
+const WHATSAPP_NUMBER = "+1 (849) 278-5097";
+const WHATSAPP_URL = "https://wa.me/18492785097";
 
 export const Route = createFileRoute("/_app/support")({
-  head: () => pageHead("Help & Community"),
+  head: () => pageHead("Soporte"),
   component: SupportPage,
 });
 
@@ -23,49 +23,35 @@ function SupportPage() {
   return (
     <div className="h-full overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
       <div className="mx-auto max-w-7xl space-y-8">
-        <div className="space-y-1">
-          <p className="text-sm font-medium text-muted-foreground">
-            Help & Community
-          </p>
-          <PageHeader
-            title="We want to hear from you"
-            description="We want to talk to you! We're super open to feedback and want to learn how you work so we can make OpenSEO better."
-          />
-        </div>
+        <PageHeader
+          title="Soporte"
+          description="Escríbenos si algo no funciona o tienes una duda."
+        />
 
         <div className="space-y-3">
+          <SupportLinkCard
+            href={WHATSAPP_URL}
+            title="WhatsApp"
+            description="La vía más directa para reportar un problema o resolver una duda."
+            cta={WHATSAPP_NUMBER}
+          />
+
           <Card>
             <CardHeader>
               <CardTitle>
-                <h2>Email</h2>
+                <h2>Correo</h2>
               </CardTitle>
-              <CardDescription>
-                Send ideas, problems, questions, or feedback directly.
-              </CardDescription>
+              <CardDescription>Alternativa si no usas WhatsApp.</CardDescription>
             </CardHeader>
             <CardContent>
               <CopyButton
                 value={SUPPORT_EMAIL}
                 label={SUPPORT_EMAIL}
-                successMessage="Email copied to clipboard"
+                successMessage="Correo copiado"
                 size="sm"
               />
             </CardContent>
           </Card>
-
-          <SupportLinkCard
-            href={DISCORD_URL}
-            title="Discord"
-            description="Ask for help, share ideas and learn from the community."
-            cta="Join the Discord"
-          />
-
-          <SupportLinkCard
-            href={`${GITHUB_URL}/issues`}
-            title="GitHub Issues"
-            description="Report bugs or request features on GitHub."
-            cta="Open an issue"
-          />
         </div>
       </div>
     </div>
