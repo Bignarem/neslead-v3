@@ -126,12 +126,17 @@ export function LeadsPage({ projectId }: { projectId: string }) {
                               className="select select-sm select-bordered"
                               value={lead.status}
                               disabled={cambiarEstado.isPending}
-                              onChange={(event) =>
-                                cambiarEstado.mutate({
-                                  leadId: lead.id,
-                                  status: event.target.value as Estado,
-                                })
-                              }
+                              onChange={(event) => {
+                                const status = ESTADOS.find(
+                                  (estado) => estado === event.target.value,
+                                );
+                                if (status) {
+                                  cambiarEstado.mutate({
+                                    leadId: lead.id,
+                                    status,
+                                  });
+                                }
+                              }}
                             >
                               {ESTADOS.map((estado) => (
                                 <option key={estado} value={estado}>

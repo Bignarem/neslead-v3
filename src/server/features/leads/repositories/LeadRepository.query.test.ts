@@ -1,6 +1,14 @@
 import { createClient, type Client } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import type * as LeadRepositoryModule from "./LeadRepository";
 
 // Real in-memory SQLite so the projectId gate on addEvent runs against actual

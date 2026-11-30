@@ -32,8 +32,8 @@ vi.mock("@/server/auth/repositories/AuthRepository", () => ({
 // what hasBetterAuthConfig() requires, so each test only has to vary the
 // one thing it's checking.
 function resetEnvToHostedBaseline() {
-  for (const key of Object.keys(mockEnv) as (keyof MockAuthEnv)[]) {
-    delete mockEnv[key];
+  for (const key of Object.keys(mockEnv)) {
+    Reflect.deleteProperty(mockEnv, key);
   }
   Object.assign(mockEnv, {
     AUTH_MODE: "hosted",

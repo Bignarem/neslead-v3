@@ -16,7 +16,10 @@ const DIA = 86_400_000;
 
 // La portada del cliente: cuántos escribieron, cuántos compraron, cuánto, y si
 // va mejor o peor que el mes anterior. Nada más.
-export function resumirLeads(rows: LeadParaResumen[], ahora: Date): ResumenPortada {
+export function resumirLeads(
+  rows: LeadParaResumen[],
+  ahora: Date,
+): ResumenPortada {
   const t = ahora.getTime();
   const desde30 = t - 30 * DIA;
   const desde60 = t - 60 * DIA;

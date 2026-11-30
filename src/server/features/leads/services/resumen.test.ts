@@ -34,7 +34,10 @@ describe("resumirLeads", () => {
     expect(r.tendencia).toBe(1); // (2-1)/1
   });
   it("tendencia es null sin base previa", () => {
-    const r = resumirLeads([{ status: "nuevo", amountUsd: null, createdAt: hace(1) }], ahora);
+    const r = resumirLeads(
+      [{ status: "nuevo", amountUsd: null, createdAt: hace(1) }],
+      ahora,
+    );
     expect(r.tendencia).toBeNull();
   });
 });

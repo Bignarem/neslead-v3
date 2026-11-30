@@ -11,7 +11,9 @@ describe("assertSignupAllowed", () => {
   beforeEach(() => mocks.hasPendingInvitationForEmail.mockReset());
 
   it("allows anyone when invite-only is off", async () => {
-    await expect(assertSignupAllowed("x@y.com", false)).resolves.toBeUndefined();
+    await expect(
+      assertSignupAllowed("x@y.com", false),
+    ).resolves.toBeUndefined();
     expect(mocks.hasPendingInvitationForEmail).not.toHaveBeenCalled();
   });
   it("allows an invited email", async () => {
@@ -20,6 +22,8 @@ describe("assertSignupAllowed", () => {
   });
   it("rejects an email without invitation", async () => {
     mocks.hasPendingInvitationForEmail.mockResolvedValue(false);
-    await expect(assertSignupAllowed("x@y.com", true)).rejects.toThrow(/invitación/);
+    await expect(assertSignupAllowed("x@y.com", true)).rejects.toThrow(
+      /invitación/,
+    );
   });
 });

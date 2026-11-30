@@ -79,8 +79,8 @@ function OpenrouterApiKeyHelpPage() {
           {accountStep}
           {keyStep}
           <li>
-            An owner or admin runs this from the gateway checkout and pastes
-            the key:
+            An owner or admin runs this from the gateway checkout and pastes the
+            key:
             <CommandBlock command="pnpm everyapp secret set OPENROUTER_API_KEY" />
           </li>
           <li>Reload the app.</li>

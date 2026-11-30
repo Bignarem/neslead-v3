@@ -41,7 +41,9 @@ function SupportPage() {
               <CardTitle>
                 <h2>Correo</h2>
               </CardTitle>
-              <CardDescription>Alternativa si no usas WhatsApp.</CardDescription>
+              <CardDescription>
+                Alternativa si no usas WhatsApp.
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <CopyButton

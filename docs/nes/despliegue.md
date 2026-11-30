@@ -1,6 +1,7 @@
 # Despliegue
 
 ## Etapa `selfhost` (fase 0, tal cual)
+
 - URL: https://open-seo-selfhost.neshost.workers.dev
 - Auth: Cloudflare Access, correo permitido neudys21@gmail.com
 - Fecha: 2026-09-04
@@ -65,7 +66,7 @@ nombres que reporta `pnpm alchemy deploy --env-file .env.selfhost --stage selfho
   "login social de Google opcional").
 - **Registro por invitación: funciona en el sistema desplegado, no solo en los tests.**
   `POST /api/auth/sign-up/email` con un correo cualquiera devuelve `422
-  {"code":"FAILED_TO_CREATE_USER"}` y no crea el usuario — confirmado por consulta directa a
+{"code":"FAILED_TO_CREATE_USER"}` y no crea el usuario — confirmado por consulta directa a
   la base: 0 usuarios, 0 organizaciones. El efecto (rechazar sin invitación) es correcto.
   **Pendiente de otra tarea, no de esta:** better-auth envuelve el error de
   `assertSignupAllowed` (`src/server/auth/invite-only-signup.ts`, código de la Tarea 6) y
@@ -94,7 +95,7 @@ a alguien. Hay que abrir la bandera una sola vez, registrarse, y volver a cerrar
 1. **NO EJECUTAR ESTE PROCEDIMIENTO hasta que `TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY`
    estén puestas en `.env.preview` y desplegadas.** Con las dos vacías,
    `hasHostedTurnstileConfig()` (`src/lib/auth-turnstile.ts`) pasa igual — el chequeo falla
-   *abierto*, no cerrado — así que la ventana del paso 3 con `INVITE_ONLY_SIGNUP=false`
+   _abierto_, no cerrado — así que la ventana del paso 3 con `INVITE_ONLY_SIGNUP=false`
    quedaría en internet sin ningún captcha que frene registros automatizados.
 2. **Abrir el registro.** En `/Users/bignarem/dev/neslead-v3/.env.preview`, cambiar la línea
    `INVITE_ONLY_SIGNUP=true` a `INVITE_ONLY_SIGNUP=false`.
@@ -122,4 +123,3 @@ a alguien. Hay que abrir la bandera una sola vez, registrarse, y volver a cerrar
 
 No saltarse el paso 5-6: dejar la bandera abierta deja el registro público abierto en un
 sistema que se vende como privado.
-

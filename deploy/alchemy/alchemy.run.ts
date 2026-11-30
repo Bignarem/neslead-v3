@@ -463,6 +463,26 @@ const requireDataForSeoCredentials = (prod: boolean) =>
     }
   });
 
+// TEMPORARY (docs/nes/deuda-tecnica.md): hosted stages other than prod may
+// run on a Workers Free account, which rejects PAID_WORKER_LIMITS and caps
+// cron triggers at 5 per account (shared with unrelated workers). They claim
+// both only once WORKERS_PAID_PLAN=true. Self-host keeps upstream's
+// behaviour (plan probe for limits, crons always).
+const resolveStagePlan = (stage: string, prod: boolean, authMode: string) =>
+  Effect.gen(function* () {
+    const selfHost =
+      authMode === "cloudflare_access" || authMode === "password";
+    const workersPaidPlan =
+      (yield* optionalVar("WORKERS_PAID_PLAN")) === "true";
+    const claimsPaidPlan = selfHost || prod || workersPaidPlan;
+    return {
+      workerLimits: claimsPaidPlan
+        ? yield* resolveWorkerLimits(stage, selfHost)
+        : {},
+      crons: claimsPaidPlan ? wrangler.triggers.crons : [],
+    };
+  });
+
 export default Alchemy.Stack(
   "open-seo",
   {
@@ -550,20 +570,11 @@ export default Alchemy.Stack(
     // sets a secret for them.
     const operatorSecret = yield* optionalSecret("OPENSEO_OPERATOR_SECRET");
 
-    const selfHost =
-      authMode === "cloudflare_access" || authMode === "password";
-    // TEMPORARY (docs/nes/deuda-tecnica.md): hosted stages other than prod
-    // may run on a Workers Free account, which rejects PAID_WORKER_LIMITS
-    // and caps cron triggers at 5 per account (shared with unrelated
-    // workers). They claim both only once WORKERS_PAID_PLAN=true. Self-host
-    // keeps upstream's behaviour (plan probe for limits, crons always).
-    const workersPaidPlan =
-      (yield* optionalVar("WORKERS_PAID_PLAN")) === "true";
-    const paidHostedStage = prod || workersPaidPlan;
-    const workerLimits =
-      selfHost || paidHostedStage
-        ? yield* resolveWorkerLimits(stage, selfHost)
-        : {};
+    const { workerLimits, crons } = yield* resolveStagePlan(
+      stage,
+      prod,
+      authMode,
+    );
 
     // Created once and bound into BOTH workers — they share the same
     // D1/KV/R2 (and prod Hyperdrive). OAUTH_KV and FLAGS stay
@@ -672,8 +683,9 @@ export default Alchemy.Stack(
           ? { mode: "smart" }
           : undefined,
       // Scheduled rank checks — src/server.ts `scheduled` handler. Gated
-      // like workerLimits above: a free-plan hosted preview deploys none.
-      crons: selfHost || paidHostedStage ? wrangler.triggers.crons : [],
+      // like workerLimits (resolveStagePlan): a free-plan hosted preview
+      // deploys none.
+      crons,
       env: {
         ...resources,
         ...dataEnv,
