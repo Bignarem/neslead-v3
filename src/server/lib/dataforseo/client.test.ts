@@ -29,6 +29,7 @@ const {
   finalizeMock,
   getOrCreateMock,
   isHostedServerAuthModeMock,
+  getOptionalEnvValueMock,
   mockEnv,
 } = vi.hoisted(() => ({
   checkMock: vi.fn<(arg: CheckCallArg) => Promise<CheckResult>>(),
@@ -36,6 +37,7 @@ const {
     vi.fn<(arg: FinalizeCallArg) => Promise<{ success: boolean }>>(),
   getOrCreateMock: vi.fn(),
   isHostedServerAuthModeMock: vi.fn(),
+  getOptionalEnvValueMock: vi.fn(),
   mockEnv: {},
 }));
 
@@ -65,6 +67,7 @@ vi.mock("@/server/billing/subscription", async (importOriginal) => {
 
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: isHostedServerAuthModeMock,
+  getOptionalEnvValue: getOptionalEnvValueMock,
 }));
 
 vi.mock("@/server/lib/posthog", () => ({
@@ -163,6 +166,7 @@ const ESTIMATED_CREDITS = creditsForProviderUsd(
 
 function setupHostedMode() {
   isHostedServerAuthModeMock.mockResolvedValue(true);
+  getOptionalEnvValueMock.mockResolvedValue("autumn");
   getOrCreateMock.mockResolvedValue({ id: "org_123" });
   finalizeMock.mockResolvedValue({ success: true });
 }
@@ -195,6 +199,20 @@ describe("meterDataforseoCall", () => {
     const result = await client.backlinks.summary(backlinksInput);
 
     expect(result).toEqual({ rank: 42 });
+    expect(checkMock).not.toHaveBeenCalled();
+    expect(finalizeMock).not.toHaveBeenCalled();
+  });
+
+  it("skips billing in hosted mode when BILLING_PROVIDER=none", async () => {
+    setupHostedMode();
+    getOptionalEnvValueMock.mockResolvedValue("none");
+    mockDataforseoResult(RAW_COST);
+
+    const client = createDataforseoClient(billingCustomer);
+    const result = await client.backlinks.summary(backlinksInput);
+
+    expect(result).toEqual({ rank: 42 });
+    expect(getOrCreateMock).not.toHaveBeenCalled();
     expect(checkMock).not.toHaveBeenCalled();
     expect(finalizeMock).not.toHaveBeenCalled();
   });

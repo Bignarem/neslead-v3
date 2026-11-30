@@ -424,6 +424,14 @@ const dataEnv = {
   // must come from the env file / GitHub environment — a dashboard-set one
   // would be wiped.
   OPENSEO_TELEMETRY_DISABLED: optionalVar("OPENSEO_TELEMETRY_DISABLED"),
+  // Own transactional email sender (src/server/email/resend.ts) and the
+  // invite-only signup gate (src/server/auth/invite-only-signup.ts) read
+  // these at runtime via getOptionalEnvValue, which falls back to the
+  // Workers `env` object — so they must be forwarded here like every other
+  // var/secret above, or the deployed worker never sees them.
+  RESEND_API_KEY: optionalSecret("RESEND_API_KEY"),
+  RESEND_FROM: optionalVar("RESEND_FROM"),
+  INVITE_ONLY_SIGNUP: optionalVar("INVITE_ONLY_SIGNUP"),
 };
 
 const requireDataForSeoCredentials = (prod: boolean) =>
@@ -531,10 +539,20 @@ export default Alchemy.Stack(
     // sets a secret for them.
     const operatorSecret = yield* optionalSecret("OPENSEO_OPERATOR_SECRET");
 
-    const workerLimits = yield* resolveWorkerLimits(
-      stage,
-      authMode === "cloudflare_access" || authMode === "password",
-    );
+    const selfHost =
+      authMode === "cloudflare_access" || authMode === "password";
+    // TEMPORARY (docs/nes/deuda-tecnica.md): hosted stages other than prod
+    // may run on a Workers Free account, which rejects PAID_WORKER_LIMITS
+    // and caps cron triggers at 5 per account (shared with unrelated
+    // workers). They claim both only once WORKERS_PAID_PLAN=true. Self-host
+    // keeps upstream's behaviour (plan probe for limits, crons always).
+    const workersPaidPlan =
+      (yield* optionalVar("WORKERS_PAID_PLAN")) === "true";
+    const paidHostedStage = prod || workersPaidPlan;
+    const workerLimits =
+      selfHost || paidHostedStage
+        ? yield* resolveWorkerLimits(stage, selfHost)
+        : {};
 
     // Created once and bound into BOTH workers — they share the same
     // D1/KV/R2 (and prod Hyperdrive). OAUTH_KV and FLAGS stay
@@ -639,8 +657,9 @@ export default Alchemy.Stack(
         : wrangler.placement?.mode === "smart"
           ? { mode: "smart" }
           : undefined,
-      // Scheduled rank checks — src/server.ts `scheduled` handler.
-      crons: wrangler.triggers.crons,
+      // Scheduled rank checks — src/server.ts `scheduled` handler. Gated
+      // like workerLimits above: a free-plan hosted preview deploys none.
+      crons: selfHost || paidHostedStage ? wrangler.triggers.crons : [],
       env: {
         ...resources,
         ...dataEnv,

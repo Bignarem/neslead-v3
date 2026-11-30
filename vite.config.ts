@@ -84,7 +84,9 @@ export default defineConfig(
       envPrefix: [
         "VITE_",
         "AUTH_MODE",
+        "AI_AGENT_ENABLED",
         "BYPASS_EMAIL_VERIFICATION",
+        "ONBOARDING_ENABLED",
         "POSTHOG_PUBLIC_KEY",
         "POSTHOG_HOST",
         "TURNSTILE_SITE_KEY",
