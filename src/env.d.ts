@@ -154,6 +154,11 @@ interface ImportMetaEnv {
   readonly DATABASE_PROVIDER?: "d1" | "postgres";
   readonly ONBOARDING_ENABLED?: string;
   readonly AI_AGENT_ENABLED?: string;
+  readonly AI_VISIBILITY_ENABLED?: string;
+  readonly LOCAL_SEO_ENABLED?: string;
+  readonly REPORTS_ENABLED?: string;
+  readonly ACCOUNT_DELETION_ENABLED?: string;
+  readonly BILLING_PROVIDER?: string;
   readonly BYPASS_EMAIL_VERIFICATION?: string;
   readonly POSTHOG_PUBLIC_KEY?: string;
   readonly POSTHOG_HOST?: string;

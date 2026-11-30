@@ -4,12 +4,21 @@ import { z } from "zod";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { ReportService } from "@/server/features/reports/services/ReportService";
 import { ReportTemplateService } from "@/server/features/reports/services/ReportTemplateService";
-import { requireProjectContext } from "@/serverFunctions/middleware";
+import {
+  requireNesFeatureMiddleware,
+  requireProjectContext,
+} from "@/serverFunctions/middleware";
 import {
   REPORT_APP_LIST_LIMIT,
   REPORT_DEFAULT_LIST_LIMIT,
   type ReportMetadata,
 } from "@/types/schemas/reports";
+
+// neslead: off unless REPORTS_ENABLED=true (src/server/lib/nes-features.ts).
+const reportsContext = [
+  requireNesFeatureMiddleware("REPORTS_ENABLED"),
+  ...requireProjectContext,
+] as const;
 
 // Reports read path for the app. The `projectId` field in each validator is
 // what triggers project authorization (ADR 0001); the service never authorizes.
@@ -67,7 +76,7 @@ async function withDisplayNames(
 }
 
 export const listReports = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(reportsContext)
   .validator(listReportsSchema)
   .handler(async ({ data, context }) => {
     const result = await ReportService.listReports({
@@ -85,7 +94,7 @@ export const listReports = createServerFn({ method: "POST" })
 
 /** Metadata only. The document itself is served by /r/<reportId>. */
 export const getReport = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(reportsContext)
   .validator(reportRefSchema)
   .handler(async ({ data, context }) => {
     const report = await ReportService.getReport(
@@ -102,7 +111,7 @@ export const getReport = createServerFn({ method: "POST" })
  * app.openseo.so and a self-hosted hostname without knowing either.
  */
 export const shareReport = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(reportsContext)
   .validator(reportRefSchema)
   .handler(async ({ data, context }) => {
     const report = await ReportService.shareReport({
@@ -115,7 +124,7 @@ export const shareReport = createServerFn({ method: "POST" })
   });
 
 export const unshareReport = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(reportsContext)
   .validator(reportRefSchema)
   .handler(async ({ data, context }) => {
     const report = await ReportService.unshareReport({
@@ -128,7 +137,7 @@ export const unshareReport = createServerFn({ method: "POST" })
   });
 
 export const deleteReport = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(reportsContext)
   .validator(reportRefSchema)
   .handler(async ({ data, context }) => {
     await ReportService.deleteReport(context.projectId, data.reportId);

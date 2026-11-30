@@ -5,6 +5,7 @@ import { GoogleConnectionCard } from "@/client/features/integrations/GoogleConne
 import { CrawlerAccessSettings } from "@/client/features/settings/CrawlerAccessSettings";
 import { EmbedSettings } from "@/client/features/embeds/EmbedSettings";
 import { IndexNowSettings } from "@/client/features/settings/IndexNowSettings";
+import { nesFeatures } from "@/shared/nes-features";
 
 export const Route = createFileRoute(
   "/_app/p/$projectId/settings/integrations",
@@ -37,7 +38,7 @@ function ProjectIntegrationsRoute() {
         <GoogleConnectionCard provider="ga4" projectId={projectId} />
       </section>
 
-      <EmbedSettings projectId={projectId} />
+      {nesFeatures.reports ? <EmbedSettings projectId={projectId} /> : null}
 
       <IndexNowSettings projectId={projectId} />
 

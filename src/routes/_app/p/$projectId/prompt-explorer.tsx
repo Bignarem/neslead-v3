@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, notFound } from "@tanstack/react-router";
+import { nesFeatures } from "@/shared/nes-features";
 import { PromptExplorerPage } from "@/client/features/ai-search/PromptExplorerPage";
 import { AiResearchSetupGate } from "@/client/features/ai-visibility/AiResearchSetupGate";
 import { aiResearchSetupQueryOptions } from "@/client/features/ai-visibility/shared";
@@ -14,6 +15,9 @@ import {
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/_app/p/$projectId/prompt-explorer")({
+  beforeLoad: () => {
+    if (!nesFeatures.aiVisibility) throw notFound();
+  },
   head: () => pageHead("Prompt Explorer"),
   validateSearch: promptExplorerSearchSchema,
   // Start the setup gate's read on link intent, as AI visibility does.

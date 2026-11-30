@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { linkOptions } from "@tanstack/react-router";
 import { GoogleGlyphMuted } from "@/client/features/gsc/GoogleGlyph";
+import { nesFeatures } from "@/shared/nes-features";
 
 const projectNavItems = [
   {
@@ -135,11 +136,16 @@ function getProjectNavItems(projectId: string) {
 }
 
 // Grouped by scope: "My Site" is the project's own domain (tracked data),
-// "Research" is point-at-anything lookup tools.
+// "Research" is point-at-anything lookup tools. Items of an area switched off
+// by flag (src/shared/nes-features.ts) drop out; Sidebar drops empty groups.
 export function getProjectNavGroups(projectId: string) {
   const all = getProjectNavItems(projectId);
   const byPath = (path: (typeof projectNavItems)[number]["to"]) =>
     all.find((i) => i.to === path)!;
+  const when = (
+    enabled: boolean,
+    ...paths: (typeof projectNavItems)[number]["to"][]
+  ) => (enabled ? paths.map(byPath) : []);
 
   return [
     {
@@ -160,18 +166,19 @@ export function getProjectNavGroups(projectId: string) {
     },
     {
       label: "AI Visibility",
-      items: [
-        byPath("/p/$projectId/ai-visibility/research"),
-        byPath("/p/$projectId/prompt-explorer"),
-        byPath("/p/$projectId/ai-visibility"),
-      ],
+      items: when(
+        nesFeatures.aiVisibility,
+        "/p/$projectId/ai-visibility/research",
+        "/p/$projectId/prompt-explorer",
+        "/p/$projectId/ai-visibility",
+      ),
     },
     {
       label: "My Site",
       items: [
         byPath("/p/$projectId/search-performance"),
         byPath("/p/$projectId/rank-tracking"),
-        byPath("/p/$projectId/local-seo"),
+        ...when(nesFeatures.localSeo, "/p/$projectId/local-seo"),
         byPath("/p/$projectId/saved"),
         byPath("/p/$projectId/audit"),
       ],
@@ -179,8 +186,8 @@ export function getProjectNavGroups(projectId: string) {
     {
       label: "AI Tools",
       items: [
-        byPath("/p/$projectId/reports"),
-        byPath("/p/$projectId/context"),
+        ...when(nesFeatures.reports, "/p/$projectId/reports"),
+        ...when(nesFeatures.aiAgent, "/p/$projectId/context"),
         ...aiNavItems,
       ],
     },

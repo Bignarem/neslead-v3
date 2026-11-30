@@ -19,8 +19,13 @@ const loginResultSchema = z.object({ path: z.string() });
  */
 export const Route = createFileRoute("/stripe-projects/login")({
   head: () => pageHead("Sign in"),
+  // Client side of isBillingActive() (src/server/lib/billing-provider.ts).
   beforeLoad: () => {
-    if (!isHostedClientAuthMode()) throw notFound();
+    if (
+      !isHostedClientAuthMode() ||
+      import.meta.env.BILLING_PROVIDER !== "autumn"
+    )
+      throw notFound();
   },
   validateSearch: z.object({ token: z.string().optional() }),
   loaderDeps: ({ search }) => ({ token: search.token }),

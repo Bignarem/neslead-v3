@@ -2,7 +2,16 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import { EmbedService } from "@/server/features/embeds/EmbedService";
-import { requireProjectContext } from "@/serverFunctions/middleware";
+import {
+  requireNesFeatureMiddleware,
+  requireProjectContext,
+} from "@/serverFunctions/middleware";
+
+// neslead: off unless REPORTS_ENABLED=true (src/server/lib/nes-features.ts).
+const reportsContext = [
+  requireNesFeatureMiddleware("REPORTS_ENABLED"),
+  ...requireProjectContext,
+] as const;
 
 // The project's embed link. Only the token comes back; the app builds the URLs
 // from its own origin, as it does for report share links. A link publishes
@@ -11,7 +20,7 @@ import { requireProjectContext } from "@/serverFunctions/middleware";
 const projectSchema = z.object({ projectId: z.string().min(1) });
 
 export const getEmbedLink = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(reportsContext)
   .validator(projectSchema)
   .handler(({ context }) => {
     requireOrgPermission(context, { integration: ["manage"] });
@@ -19,7 +28,7 @@ export const getEmbedLink = createServerFn({ method: "POST" })
   });
 
 export const setEmbedLink = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(reportsContext)
   .validator(projectSchema.extend({ enabled: z.boolean() }))
   .handler(({ data, context }) => {
     requireOrgPermission(context, { integration: ["manage"] });

@@ -455,6 +455,73 @@ const WHITELIST: WhitelistEntry[] = [
     match: "virtual:openseo-mcp-widget",
     reason: "Id de módulo virtual de Vite (vite-plugin-mcp-widgets.ts); no es texto.",
   },
+
+  // --- Detrás de AI_VISIBILITY_ENABLED, apagada salvo que valga exactamente
+  // "true" (src/shared/nes-features.ts:9). Bandera nueva: sin definir, la etapa la tiene apagada. ---
+  {
+    file: "src/client/features/ai-visibility/AiResearchSetupGate.tsx",
+    match: "It needs DataForSEO and OpenRouter on your Every App gateway",
+    reason: "Solo lo importan src/routes/_app/p/$projectId/ai-visibility.tsx (layout de Prompt Tracking, Prompt Research y el historial) y prompt-explorer.tsx; sus beforeLoad lanzan notFound() si !nesFeatures.aiVisibility (ai-visibility.tsx:14, prompt-explorer.tsx:19).",
+  },
+  {
+    file: "src/client/features/ai-visibility/AiResearchSetupGate.tsx",
+    match: "use the DataForSEO and OpenRouter keys",
+    reason: "Mismo gate que la entrada anterior (ai-visibility.tsx:14 y prompt-explorer.tsx:19, AI_VISIBILITY_ENABLED).",
+  },
+  {
+    file: "src/client/features/ai-visibility/OpenRouterKeyGate.tsx",
+    match: "come from your DataForSEO account",
+    reason: "Solo lo importa AiResearchSetupGate.tsx, detrás de ai-visibility.tsx:14 y prompt-explorer.tsx:19 (notFound() con AI_VISIBILITY_ENABLED apagada).",
+  },
+  {
+    file: "src/client/features/ai-visibility/OpenRouterKeyGate.tsx",
+    match: "restart OpenSEO, then confirm",
+    reason: "Mismo gate que la entrada anterior (solo AiResearchSetupGate, ai-visibility.tsx:14 y prompt-explorer.tsx:19).",
+  },
+  {
+    file: "src/client/features/ai-visibility/TrackerEditor.tsx",
+    match: "configure the DataForSEO API key",
+    reason: "Solo lo importa PromptTrackingPage.tsx, que solo usa src/routes/_app/p/$projectId/ai-visibility/index.tsx, hija del layout ai-visibility.tsx cuyo beforeLoad lanza notFound() con AI_VISIBILITY_ENABLED apagada (línea 14).",
+  },
+
+  // --- Detrás de REPORTS_ENABLED, apagada salvo que valga exactamente "true".
+  // Son rutas de servidor: src/server.ts:236 responde 404 a /s/** antes de
+  // enrutar (prefijo en src/server/lib/nes-features.ts:32). ---
+  {
+    file: "src/routes/s/$token/og[.]png.ts",
+    match: "https://openseo.so/social-card.jpg",
+    reason: "Ruta /s/$token/og.png: server.ts:236 la corta con 404 por el prefijo /s/ (nes-features.ts:32) mientras REPORTS_ENABLED no valga \"true\".",
+  },
+  {
+    file: "src/server/features/reports/reportSocialImage.tsx",
+    match: "OpenSEO",
+    reason: "Solo lo importa src/routes/s/$token/og[.]png.ts, cortada por server.ts:236 (prefijo /s/, nes-features.ts:32, REPORTS_ENABLED). La línea es solo la palabra.",
+  },
+  {
+    file: "src/server/features/reports/sharePage.tsx",
+    match: "openseo.so/?utm_source=shared_report",
+    reason: "Solo lo importa src/routes/s/$token/index.ts, cortada por server.ts:236 (prefijo /s/, nes-features.ts:32) mientras REPORTS_ENABLED no valga \"true\".",
+  },
+  {
+    file: "src/server/features/reports/sharePage.tsx",
+    match: "Try OpenSEO",
+    reason: "Mismo gate que la entrada anterior (server.ts:236, REPORTS_ENABLED).",
+  },
+  {
+    file: "src/server/features/reports/sharePage.tsx",
+    match: "- OpenSEO`",
+    reason: "<title> y metadatos og/twitter de la misma página; mismo gate (server.ts:236, REPORTS_ENABLED).",
+  },
+  {
+    file: "src/server/features/reports/sharePage.tsx",
+    match: "content=\"OpenSEO\"",
+    reason: "og:site_name de la misma página; mismo gate (server.ts:236, REPORTS_ENABLED).",
+  },
+  {
+    file: "src/server/features/reports/sharePage.tsx",
+    match: "Made with OpenSEO",
+    reason: "Pie de la misma página; mismo gate (server.ts:236, REPORTS_ENABLED).",
+  },
 ];
 
 function listFiles(root: string): string[] {

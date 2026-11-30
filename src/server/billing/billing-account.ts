@@ -14,10 +14,14 @@ import {
 } from "@/server/billing/auto-reload-status";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { AppError } from "@/server/lib/errors";
+import { isBillingActive } from "@/server/lib/billing-provider";
 
 /** The organization's plan and credits, as the billing screens show them. */
 type BillingAccount = {
   planStatus: PlanStatus;
+  /** False while billing is off (BILLING_PROVIDER=none): nothing is measured,
+   *  so the balances below carry no data and must not read as "no credits". */
+  metered: boolean;
   /** The plan that granted the paid entitlement. Null on the free plan and
    *  for paid access granted by hand. */
   paidPlanId: string | null;
@@ -43,9 +47,29 @@ type BillingAccount = {
   autoReloadPrimesOnEnable: boolean;
 };
 
+// Billing off runs every query unmetered, the way self-hosting does, so the
+// plan gates see the paid tier instead of a free plan Autumn never set up.
+const UNMETERED_ACCOUNT: BillingAccount = {
+  planStatus: "paid",
+  metered: false,
+  paidPlanId: null,
+  paidPlanName: null,
+  monthlyCreditsUsd: 0,
+  monthlyRemainingUsd: 0,
+  topUpRemainingUsd: 0,
+  hasManagedAccess: false,
+  isPastDue: false,
+  monthlyRefillsAt: null,
+  invoiceEmailsEnabled: false,
+  autoReload: null,
+  autoReloadPrimesOnEnable: false,
+};
+
 export async function getOrganizationBillingAccount(
   context: BillingCustomerContext,
 ): Promise<BillingAccount> {
+  if (!(await isBillingActive())) return UNMETERED_ACCOUNT;
+
   // Every field read below, the auto-reload controls and the budget's spend
   // included, is on the bare customer except the plan's name.
   const customer = await autumn.customers.getOrCreate({
@@ -83,6 +107,7 @@ export async function getOrganizationBillingAccount(
     // Autumn names the plan that granted `paid_plan`, so every plan configured
     // to grant it counts as paid without listing plan IDs here.
     planStatus: paidFlag ? "paid" : "free",
+    metered: true,
     paidPlanId: paidFlag?.planId ?? null,
     paidPlanName: paidSubscription?.plan?.name ?? paidFlag?.planId ?? null,
     monthlyCreditsUsd: autumnSeoDataCreditsToUsd(

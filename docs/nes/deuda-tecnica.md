@@ -3,6 +3,78 @@
 Cosas que se resolvieron con un atajo a propósito, no por descuido. Cada entrada dice qué se
 quitó, por qué, qué se pierde mientras tanto, y el paso exacto para revertir.
 
+## Áreas de upstream apagadas por bandera (2026-11-30)
+
+**Qué se apagó:** el cliente solo ve keywords, posiciones, auditoría, backlinks, dominio,
+guardadas, Search Console y GA4 (decisión de Neudys). El resto de lo que trajo upstream v0.1.32
+se apaga con cuatro banderas, sin borrar código. Se leen desde un solo sitio:
+`src/shared/nes-features.ts` en el cliente y `src/server/lib/nes-features.ts` en el servidor.
+
+**Cómo se corta cada área**, igual para las cuatro:
+
+- Rutas de la app: `beforeLoad` con `notFound()`; los items del menú desaparecen
+  (`src/client/navigation/items.ts`).
+- Rutas de servidor: `src/server.ts` responde 404 por prefijo antes de enrutar
+  (`nesDisabledPathResponse`).
+- Funciones de servidor: el middleware `requireNesFeatureMiddleware` rechaza con `NOT_FOUND`.
+- Despliegue: las cuatro van en `dataEnv` de `deploy/alchemy/alchemy.run.ts`, y en
+  `envPrefix` de `vite.config.ts` para el cliente.
+
+**Más seguras que `AI_AGENT_ENABLED`:** las cuatro nuevas están apagadas salvo que valgan
+exactamente `"true"`; una variable que falta nunca expone un área. `AI_AGENT_ENABLED` conserva
+el patrón de upstream (encendida salvo `"false"`), así que olvidarla en un archivo de entorno
+enciende el agente. Si se toca esa bandera, conviene pasarla al mismo patrón.
+
+**Para encender una, se pone en `"true"` en el archivo de entorno de la etapa y se redespliega.
+Antes, revisar:**
+
+- `AI_VISIBILITY_ENABLED` (AI Visibility, Prompt Research, Prompt Explorer, Brand Lookup, la
+  descarga `/api/ai-visibility/download` y el planificador de `src/server.ts`): la clave de
+  OpenRouter, el coste por respuesta (OpenRouter y DataForSEO) y el planificador, que corre cada
+  5 minutos y llega a 1000 respuestas por tick.
+- `LOCAL_SEO_ENABLED` (Local SEO, sus mapas `/api/local-seo/**` y Google Maps): los créditos de
+  DataForSEO del grid de mapas y `GOOGLE_MAPS_API_KEY`.
+- `REPORTS_ENABLED` (informes y plantillas, `/s/**`, `/e/**`, `/r/**`, `/report-map/**` y la
+  sección de embeds en las integraciones del proyecto): la marca de OpenSEO en
+  `src/server/features/reports/sharePage.tsx`, en la imagen OG
+  (`reportSocialImage.tsx`, `src/routes/s/$token/og[.]png.ts`) y el mensaje de
+  `src/server/features/reports/services/ReportService.ts:258`. Hoy están en la lista blanca de
+  `marca.test.ts` solo porque esta bandera las corta.
+- `ACCOUNT_DELETION_ENABLED` (sección de borrar cuenta en los ajustes, las funciones de
+  `src/serverFunctions/account-deletion.ts` y el cron diario de bajas): las llamadas a Autumn sin
+  protección en `AccountDeletionService.ts:91,120,260`, que fallan con `BILLING_PROVIDER=none`,
+  y el cron, que borra cuentas sin nadie delante.
+
+**Qué no corta:**
+
+- Las herramientas MCP y el chat Sam llegan a esos servicios sin pasar por estas banderas. Hoy
+  no importa porque `AI_AGENT_ENABLED=false` cierra `/mcp` y `/agents/**`; si se enciende el
+  agente con alguna de estas áreas apagada, el agente sí las alcanza.
+- Las rutas bajo `/p/$projectId` tienen `ssr: false` y `/connect` también, así que su 404 es el
+  del router tras hidratar, no un 404 HTTP. No se filtra contenido: `beforeLoad` corre antes de
+  montar el componente.
+
+## Agente apagado también en el servidor (2026-11-30)
+
+Con `AI_AGENT_ENABLED=false`, `src/server.ts` responde 404 a `/mcp`, a su proveedor OAuth
+(`/api/auth/oauth2/authorize|token|register`, `/api/oauth/guest`, `/api/oauth/consent` y
+`/.well-known/oauth-*`) y al socket de Sam (`/agents/**`). `/connect` da 404 por `beforeLoad`,
+y el item "Context" sale del menú (la ruta sigue: `WebsiteSetupReview.tsx` enlaza ahí). Hasta
+ahora la bandera no llegaba al worker; ahora va en `dataEnv`.
+
+`/stripe-projects/login` da 404 salvo que el cobro esté activo (hosted con
+`BILLING_PROVIDER=autumn`), y su función de servidor no devuelve la cuenta. El cliente lee
+`BILLING_PROVIDER` por `envPrefix`.
+
+## Paywall de la interfaz con `BILLING_PROVIDER=none` (2026-11-30)
+
+Con el cobro apagado, `getOrganizationBillingAccount` devuelve una cuenta «paid» sintética con
+`metered: false`, sin llamar a Autumn. Antes lanzaba por falta de `AUTUMN_SECRET_KEY` y la
+interfaz caía a plan gratis (rank tracking y auditoría limitados aunque el servidor lo
+permitía). `useCreditBalance` no marca «sin créditos» ni «pocos créditos» con una cuenta sin
+medición. La página `/billing` sigue mostrando saldos en $0.00 si alguien entra por URL: se
+resuelve cuando llegue el cobro propio (fase 6).
+
 ## Crons de upstream v0.1.32 en staging (2026-11-30)
 
 **Estado real:** `.env.preview` ya tiene `WORKERS_PAID_PLAN=true`, y el worker `open-seo-neslead`
@@ -38,7 +110,7 @@ crons hasta que `WORKERS_PAID_PLAN=true`.
 Cloudflare Workers de esta cuenta, ambas cosas la rechazan:
 
 - `limits.cpuMs` es una función exclusiva de plan pago (`BadRequest: CPU limits are not
-  supported for the Free plan`).
+supported for the Free plan`).
 - Los cron triggers tienen un tope de 5 por cuenta en el plan gratis, compartido con otros
   proyectos de la cuenta (`amja-scheduled-rebuild`, `nespos-outbox-cron`); `open-seo-selfhost`
   ya usaba 2, así que sumar los 2 de `open-seo` (neslead) rebasaba el tope. `open-seo-selfhost`
@@ -112,10 +184,9 @@ sacar datos sin pasar por la interfaz que vendemos. No es solo estética: es un 
 compite con el producto. Se apaga mientras no hay una versión propia que valga la pena vender.
 
 **Qué se pierde mientras tanto:** ningún cliente puede conectar un agente externo ni usar el
-chat "Sam" dentro del proyecto. La API del MCP en sí (`/mcp`, OAuth de MCP) sigue viva a nivel
-de protocolo — este cambio bloquea la interfaz y las rutas que lo exponen, no el servidor MCP
-del backend (`src/server/mcp/*`). Alguien con la URL y credenciales válidas de antes podría
-seguir usándolo; apagar el servidor mismo es un cambio más grande, fuera de esta tarea.
+chat "Sam" dentro del proyecto. Desde el 2026-11-30 la bandera también cierra `/mcp`, su OAuth
+y `/agents/**` en el servidor (ver "Agente apagado también en el servidor", arriba); el código
+de `src/server/mcp/*` sigue sin tocar.
 
 **Plan a futuro (decisión de Neudys, 2026-09-04):** no se borra el código. Cuando se retome,
 la idea es un asistente de IA propio (sin nombrar Claude/Codex/Hermes/MCP en la interfaz), con
@@ -150,7 +221,7 @@ trampa para el día que se active el asistente propio.**
 
 `src/client/marca.test.ts` solo escanea la interfaz (`src/client/**`, `src/routes/**`). No
 mira el servidor. Y en `src/server/features/sam/samSystemPrompt.ts` las instrucciones que se
-le dan al modelo dicen literalmente *"You are SAM, the SEO agent inside OpenSEO"*, nombran esa
+le dan al modelo dicen literalmente _"You are SAM, the SEO agent inside OpenSEO"_, nombran esa
 marca cuatro veces más, y en otro punto le indican sugerir el correo del autor de upstream.
 
 Hoy no sale a ningún cliente porque `AI_AGENT_ENABLED=false` y el chat está bloqueado por
@@ -166,7 +237,7 @@ Y valorar entonces si el test de marca debe cubrir también `src/server/features
 ## Otras fugas conocidas del test de marca
 
 - **Solo escanea `.ts`, `.tsx` y `.css`.** Los documentos legales (`src/client/features/legal/
-  *.md`) son visibles al cliente y hoy quedan fuera del escaneo. Están limpios porque se
+*.md`) son visibles al cliente y hoy quedan fuera del escaneo. Están limpios porque se
   escribieron desde cero, pero si alguien les mete marca ajena, el test no lo ve. Ampliar las
   extensiones cuando se toque esa área.
 - **No detecta texto partido**: `"Open" + "SEO"` o una constante importada por nombre no

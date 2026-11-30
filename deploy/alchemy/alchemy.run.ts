@@ -435,6 +435,14 @@ const dataEnv = {
   // src/server/lib/billing-provider.ts: "none" (default) runs hosted without
   // Autumn; "autumn" keeps upstream's metering.
   BILLING_PROVIDER: optionalVar("BILLING_PROVIDER"),
+  // neslead feature flags (src/server/lib/nes-features.ts): the server reads
+  // them at runtime too, so they are forwarded like INVITE_ONLY_SIGNUP. The
+  // four new ones are off unless "true"; AI_AGENT_ENABLED is off with "false".
+  AI_AGENT_ENABLED: optionalVar("AI_AGENT_ENABLED"),
+  AI_VISIBILITY_ENABLED: optionalVar("AI_VISIBILITY_ENABLED"),
+  LOCAL_SEO_ENABLED: optionalVar("LOCAL_SEO_ENABLED"),
+  REPORTS_ENABLED: optionalVar("REPORTS_ENABLED"),
+  ACCOUNT_DELETION_ENABLED: optionalVar("ACCOUNT_DELETION_ENABLED"),
 };
 
 const requireDataForSeoCredentials = (prod: boolean) =>

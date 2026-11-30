@@ -1,9 +1,13 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, notFound } from "@tanstack/react-router";
+import { nesFeatures } from "@/shared/nes-features";
 import { BrandLookupPage } from "@/client/features/ai-search/BrandLookupPage";
 import { brandLookupSearchSchema } from "@/types/schemas/ai-search";
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/_app/p/$projectId/brand-lookup")({
+  beforeLoad: () => {
+    if (!nesFeatures.aiVisibility) throw notFound();
+  },
   head: () => pageHead("Brand Lookup"),
   validateSearch: brandLookupSearchSchema,
   // The project switcher keeps this page; filter drafts must not follow.

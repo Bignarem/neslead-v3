@@ -41,6 +41,10 @@ import { handleOperatorRequest } from "@/server/standalone/admin";
 import { handleImport, isLegacyImportActive } from "@/server/standalone/import";
 import { EVERY_APP_TRANSFER_PATH } from "@/server/features/every-app-transfer/protocol";
 import { hasOperatorSecret } from "@/server/standalone/operator-auth";
+import {
+  isNesFeatureEnabled,
+  nesDisabledPathResponse,
+} from "@/server/lib/nes-features";
 
 const startHandler = createStartHandler(defaultStreamHandler);
 
@@ -228,6 +232,10 @@ async function handleAppRequest(
     }
   }
 
+  // neslead: areas switched off by flag answer 404 before any handler runs.
+  const disabled = await nesDisabledPathResponse(pathname);
+  if (disabled) return disabled;
+
   if (pathname === "/api/ai-visibility/download") {
     return import("@/server/features/ai-visibility/services/aiVisibilityExport").then(
       ({ handleAiVisibilityDownload }) =>
@@ -329,14 +337,17 @@ export default {
           console.error("[cron] Google data cleanup failed:", err);
         }
 
-        // Self-serve account deletions whose 14-day wait is over.
+        // Self-serve account deletions whose 14-day wait is over. Off in
+        // neslead unless ACCOUNT_DELETION_ENABLED=true.
         try {
-          const { AccountDeletionService } =
-            await import("@/server/account-deletion/AccountDeletionService");
-          const result = await withPgClient(() =>
-            AccountDeletionService.runDueDeletions(),
-          );
-          console.log("[account-deletion] daily run", result);
+          if (await isNesFeatureEnabled("ACCOUNT_DELETION_ENABLED")) {
+            const { AccountDeletionService } =
+              await import("@/server/account-deletion/AccountDeletionService");
+            const result = await withPgClient(() =>
+              AccountDeletionService.runDueDeletions(),
+            );
+            console.log("[account-deletion] daily run", result);
+          }
         } catch (err) {
           console.error("[cron] Account deletion run failed:", err);
         }
@@ -363,6 +374,7 @@ export default {
     const checks = await Promise.allSettled([
       withPgClient(() => runScheduledRankChecks(env)),
       withPgClient(async () => {
+        if (!(await isNesFeatureEnabled("AI_VISIBILITY_ENABLED"))) return;
         const { runScheduledAiVisibility } =
           await import("@/server/features/ai-visibility/services/scheduledAiVisibility");
         await runScheduledAiVisibility();

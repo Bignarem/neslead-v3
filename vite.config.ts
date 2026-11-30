@@ -85,6 +85,13 @@ export default defineConfig(
         "VITE_",
         "AUTH_MODE",
         "AI_AGENT_ENABLED",
+        // neslead feature flags (src/shared/nes-features.ts) and the billing
+        // switch /stripe-projects/login reads on the client.
+        "AI_VISIBILITY_ENABLED",
+        "LOCAL_SEO_ENABLED",
+        "REPORTS_ENABLED",
+        "ACCOUNT_DELETION_ENABLED",
+        "BILLING_PROVIDER",
         "BYPASS_EMAIL_VERIFICATION",
         "ONBOARDING_ENABLED",
         "POSTHOG_PUBLIC_KEY",

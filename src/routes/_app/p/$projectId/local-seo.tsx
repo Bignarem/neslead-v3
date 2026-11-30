@@ -1,4 +1,10 @@
-import { createFileRoute, Outlet, useParams } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Outlet,
+  useParams,
+  notFound,
+} from "@tanstack/react-router";
+import { nesFeatures } from "@/shared/nes-features";
 import { BackLink, PageHeader } from "@/client/components/PageHeader";
 import { pageHead } from "@/client/lib/pageHead";
 import leafletCss from "leaflet/dist/leaflet.css?url";
@@ -7,6 +13,9 @@ import { distanceUnitQueryOptions } from "@/client/features/settings/distanceUni
 import { queryClient } from "@/client/tanstack-db/queryClient";
 
 export const Route = createFileRoute("/_app/p/$projectId/local-seo")({
+  beforeLoad: () => {
+    if (!nesFeatures.localSeo) throw notFound();
+  },
   head: () => ({
     ...pageHead("Local SEO"),
     links: [

@@ -16,6 +16,7 @@ import {
   isHostedClientAuthMode,
   usesBetterAuthClient,
 } from "@/lib/auth-mode";
+import { nesFeatures } from "@/shared/nes-features";
 import { version } from "../../../../package.json";
 
 export const Route = createFileRoute("/_app/settings/")({
@@ -65,7 +66,9 @@ function PersonalSettings() {
         </section>
       )}
 
-      {isHosted ? <DeleteAccountSettings /> : null}
+      {isHosted && nesFeatures.accountDeletion ? (
+        <DeleteAccountSettings />
+      ) : null}
     </div>
   );
 }

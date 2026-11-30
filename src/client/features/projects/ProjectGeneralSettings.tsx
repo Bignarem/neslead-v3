@@ -15,6 +15,7 @@ import {
   aiVisibilityKey,
 } from "@/client/features/ai-visibility/shared";
 import { ProjectMarketFields } from "@/client/features/projects/ProjectMarketFields";
+import { nesFeatures } from "@/shared/nes-features";
 import {
   clearLastProjectId,
   getLastProjectId,
@@ -212,7 +213,8 @@ function BrandChangeNote({
     !isDefaultProjectName(renamed);
   const tracker = useQuery({
     ...aiTrackerQueryOptions(project.id),
-    enabled: changing,
+    // No tracker to read while AI visibility is switched off.
+    enabled: changing && nesFeatures.aiVisibility,
   });
   if (!changing || !tracker.data?.configured) return null;
   if (keeping)

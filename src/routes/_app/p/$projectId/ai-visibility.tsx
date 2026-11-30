@@ -1,4 +1,5 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Outlet, notFound } from "@tanstack/react-router";
+import { nesFeatures } from "@/shared/nes-features";
 import { AiResearchSetupGate } from "@/client/features/ai-visibility/AiResearchSetupGate";
 import {
   aiResearchSetupQueryOptions,
@@ -9,6 +10,9 @@ import { queryClient } from "@/client/tanstack-db/queryClient";
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/_app/p/$projectId/ai-visibility")({
+  beforeLoad: () => {
+    if (!nesFeatures.aiVisibility) throw notFound();
+  },
   head: () => pageHead("Prompt Tracking"),
   // The setup gate below mounts only after the website gate, and each page
   // here only after setup. Start setup and the tracker every page reads

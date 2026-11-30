@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AUTUMN_MANAGED_ACCESS_FEATURE_ID,
   AUTUMN_PAID_PLAN_FEATURE_ID,
@@ -6,11 +6,15 @@ import {
   AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
 } from "@/shared/billing";
 
-const { getOrCreateMock } = vi.hoisted(() => ({ getOrCreateMock: vi.fn() }));
+const { getOrCreateMock, isBillingActive } = vi.hoisted(() => ({
+  getOrCreateMock: vi.fn(),
+  isBillingActive: vi.fn<() => Promise<boolean>>(),
+}));
 
 vi.mock("@/server/billing/autumn", () => ({
   autumn: { customers: { getOrCreate: getOrCreateMock } },
 }));
+vi.mock("@/server/lib/billing-provider", () => ({ isBillingActive }));
 
 import { getOrganizationBillingAccount } from "./billing-account";
 
@@ -21,6 +25,17 @@ const context = {
 };
 
 describe("getOrganizationBillingAccount", () => {
+  beforeEach(() => isBillingActive.mockResolvedValue(true));
+
+  it("reports an unmetered paid account without calling Autumn when billing is off", async () => {
+    isBillingActive.mockResolvedValue(false);
+
+    await expect(getOrganizationBillingAccount(context)).resolves.toMatchObject(
+      { planStatus: "paid", metered: false },
+    );
+    expect(getOrCreateMock).not.toHaveBeenCalled();
+  });
+
   it("follows the paid entitlement for the plan and reads credits in USD", async () => {
     getOrCreateMock.mockResolvedValueOnce({
       id: "org_1",
@@ -54,6 +69,7 @@ describe("getOrganizationBillingAccount", () => {
 
     await expect(getOrganizationBillingAccount(context)).resolves.toEqual({
       planStatus: "paid",
+      metered: true,
       paidPlanId: "friends_and_family_2",
       paidPlanName: "Friends & Family",
       monthlyCreditsUsd: 20,

@@ -3,13 +3,20 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { AccountDeletionService } from "@/server/account-deletion/AccountDeletionService";
 import { AppError } from "@/server/lib/errors";
+import { isNesFeatureEnabled } from "@/server/lib/nes-features";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { requireAuthenticatedContext } from "@/serverFunctions/middleware";
 
 // Hosted only: self-hosted operators own their users' data, and Every App
-// accounts belong to the gateway.
+// accounts belong to the gateway. neslead also keeps it off unless
+// ACCOUNT_DELETION_ENABLED=true.
 async function requireHosted() {
-  if (!(await isHostedServerAuthMode())) throw new AppError("NOT_FOUND");
+  if (
+    !(await isHostedServerAuthMode()) ||
+    !(await isNesFeatureEnabled("ACCOUNT_DELETION_ENABLED"))
+  ) {
+    throw new AppError("NOT_FOUND");
+  }
 }
 
 export const getAccountDeletionStatus = createServerFn({ method: "POST" })

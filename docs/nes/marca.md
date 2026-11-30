@@ -1,7 +1,8 @@
 # Red de seguridad de marca
 
-`src/client/marca.test.ts` recorre todo `src/client/**` y `src/routes/**` (menos los
-propios archivos de test) y falla si encuentra `OpenSEO`, `openseo.so`/`open-seo`, o
+`src/client/marca.test.ts` recorre todo `src/client/**`, `src/routes/**` y `src/shared/**`
+(menos los propios archivos de test), más las páginas públicas del servidor listadas en
+`SCAN_FILES`, y falla si encuentra `OpenSEO`, `openseo.so`/`open-seo`, o
 `DataForSEO` en algo que no sea un identificador interno explícitamente aceptado. Corre
 con `pnpm test`, igual que el resto de la suite, así que ya está en el gate de cada commit.
 
@@ -20,8 +21,10 @@ imposible olvidarlo: si vuelve a colarse marca ajena, no pasa `pnpm test`, y no 
 
 ## Cómo funciona
 
-1. Recorre los archivos de `src/client/**` y `src/routes/**` con extensión `.ts`, `.tsx` o
-   `.css`, excluyendo los `*.test.ts`/`*.test.tsx` (un test no es interfaz: nunca se renderiza
+1. Recorre los archivos de `src/client/**`, `src/routes/**` y `src/shared/**` con extensión
+   `.ts`, `.tsx` o `.css`, más los de `SCAN_FILES` (la página compartida de un informe y su
+   imagen OG, las páginas embebidas, el script del grid de mapas y el User-Agent del
+   rastreador), excluyendo los `*.test.ts`/`*.test.tsx` (un test no es interfaz: nunca se renderiza
    para un cliente).
 2. Quita los comentarios de bloque (`/* ... */`, incluidos los JSDoc y los `{/* JSX */}`) y las
    líneas que son comentario completo (`//` al inicio de la línea, una vez recortada). A
@@ -49,9 +52,11 @@ hasta ahora, en dos categorías:
   atributos sin ser leído como contenido, o el nombre real de un secreto de entorno
   (`DATAFORSEO_API_KEY`) que hace falta citar tal cual para que alguien pueda configurarlo.
 - **Detrás de una bandera verificada**: la ruta o el componente son inalcanzables porque un
-  `beforeLoad` lanza `notFound()`/`redirect()`, o el padre deja el componente fuera del árbol
-  que renderiza, en función de una bandera cuyo valor en **`.env.preview`** (la etapa
-  desplegada) realmente dispara esa rama. Nunca alcanza con que la bandera _exista_ o que nadie
+  `beforeLoad` lanza `notFound()`/`redirect()`, el padre deja el componente fuera del árbol
+  que renderiza, o `src/server.ts` responde 404 a la ruta de servidor por su prefijo
+  (`src/server/lib/nes-features.ts`), en función de una bandera cuyo valor en
+  **`.env.preview`** (la etapa desplegada) realmente dispara esa rama. Las banderas de
+  `nes-features.ts` están apagadas salvo que valgan `"true"`, así que sin definir cortan. Nunca alcanza con que la bandera _exista_ o que nadie
   enlace a la pantalla — hay que leer el valor real y seguir el código hasta el `if`.
 
 Lo que **no** se acepta como motivo: "no está enlazado desde ningún lado", "es poco probable
@@ -68,11 +73,12 @@ que no puede ver:
   entrada de la lista blanca hasta que alguien la revise a mano. Por eso cada entrada "detrás
   de una bandera" cita el archivo y la condición exactos: quien la lea puede volver a
   comprobarla.
-- **Server, correos y datos de prueba.** El alcance declarado es `src/client/**` y
-  `src/routes/**` — lo que llega al navegador de un cliente. No cubre `src/server/**` (por
-  ejemplo las plantillas de correo en `src/server/email/`), que puede llevar la misma marca por
-  un canal distinto. Si se sospecha una fuga ahí, es un test aparte con el mismo criterio, no
-  una ampliación silenciosa del alcance de este.
+- **Server, correos y datos de prueba.** El alcance declarado es `src/client/**`,
+  `src/routes/**`, `src/shared/**` y las páginas públicas del servidor de `SCAN_FILES` — lo que
+  llega al navegador de un cliente o de quien abre un enlace compartido. No cubre el resto de
+  `src/server/**` (por ejemplo las plantillas de correo en `src/server/email/` o el texto de
+  MCP), que puede llevar la misma marca por un canal distinto. Una página pública nueva del
+  servidor se añade a `SCAN_FILES` a mano, con su motivo.
 
 ## Cómo añadir una excepción
 

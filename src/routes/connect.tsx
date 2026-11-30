@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { nesFeatures } from "@/shared/nes-features";
 import { useEffect, useRef } from "react";
 import { z } from "zod";
 import { Spinner } from "@/client/components/Spinner";
@@ -11,6 +12,9 @@ import { getSignInHref, OAUTH_AUTHORIZE_PATH } from "@/lib/auth-redirect";
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/connect")({
+  beforeLoad: () => {
+    if (!nesFeatures.aiAgent) throw notFound();
+  },
   head: () => pageHead("Connect"),
   // Reads the authorize params from window.location, which only the browser
   // has; the page has nothing worth server-rendering anyway.

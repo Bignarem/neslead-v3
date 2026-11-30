@@ -1,4 +1,9 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  useNavigate,
+  notFound as routeNotFound,
+} from "@tanstack/react-router";
+import { nesFeatures } from "@/shared/nes-features";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -43,6 +48,9 @@ import { pageHead } from "@/client/lib/pageHead";
 const reportDetailSearchSchema = z.object({ full: z.boolean().optional() });
 
 export const Route = createFileRoute("/_app/p/$projectId/reports/$reportId")({
+  beforeLoad: () => {
+    if (!nesFeatures.reports) throw routeNotFound();
+  },
   head: () => pageHead("Reports"),
   validateSearch: reportDetailSearchSchema,
   component: ReportDetailPage,

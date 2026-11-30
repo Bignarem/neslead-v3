@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { nesFeatures } from "@/shared/nes-features";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Plus } from "lucide-react";
@@ -22,6 +23,9 @@ import type { ReportTemplate } from "@/types/schemas/report-templates";
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/_app/p/$projectId/reports/templates")({
+  beforeLoad: () => {
+    if (!nesFeatures.reports) throw notFound();
+  },
   head: () => pageHead("Report templates"),
   component: ReportTemplatesPage,
 });

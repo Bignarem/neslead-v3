@@ -2,7 +2,16 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { ReportTemplateService } from "@/server/features/reports/services/ReportTemplateService";
 import { AppError } from "@/server/lib/errors";
-import { requireProjectContext } from "@/serverFunctions/middleware";
+import {
+  requireNesFeatureMiddleware,
+  requireProjectContext,
+} from "@/serverFunctions/middleware";
+
+// neslead: off unless REPORTS_ENABLED=true (src/server/lib/nes-features.ts).
+const reportsContext = [
+  requireNesFeatureMiddleware("REPORTS_ENABLED"),
+  ...requireProjectContext,
+] as const;
 
 // Report templates for the app. The `projectId` field in each validator is what
 // triggers project authorization (ADR 0001); the service never authorizes.
@@ -24,14 +33,14 @@ const templateRefSchema = z.object({
 });
 
 export const listReportTemplates = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(reportsContext)
   .validator(projectScopeSchema)
   .handler(async ({ context }) =>
     ReportTemplateService.listReportTemplates(context.projectId),
   );
 
 export const saveReportTemplate = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(reportsContext)
   .validator(saveSchema)
   .handler(async ({ data, context }) => {
     try {
@@ -58,7 +67,7 @@ export const saveReportTemplate = createServerFn({ method: "POST" })
   });
 
 export const deleteReportTemplate = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(reportsContext)
   .validator(templateRefSchema)
   .handler(async ({ data, context }) => {
     await ReportTemplateService.deleteReportTemplate(

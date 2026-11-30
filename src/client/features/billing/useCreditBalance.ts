@@ -14,7 +14,10 @@ export function useCreditBalance() {
   const monthlyRemaining = account?.monthlyRemainingUsd ?? 0;
   const topUpRemaining = account?.topUpRemainingUsd ?? 0;
   const totalRemaining = monthlyRemaining + topUpRemaining;
-  const isOutOfCredits = totalRemaining <= 0;
+  // An unmetered account (billing off) has no balance to run out of or run
+  // low on.
+  const metered = account?.metered !== false;
+  const isOutOfCredits = metered && totalRemaining <= 0;
 
   // Whether auto-reload will bring credits: "on" means the next low balance
   // buys more, the others say why it will not. "card_failed" is the
@@ -49,6 +52,7 @@ export function useCreditBalance() {
     isOutOfCredits,
     // Running low is expected while auto-reload is about to buy more.
     isLowCredits:
+      metered &&
       !isOutOfCredits &&
       totalRemaining < LOW_CREDITS_THRESHOLD_USD &&
       autoReloadState !== "on",
