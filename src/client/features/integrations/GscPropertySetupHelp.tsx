@@ -47,14 +47,6 @@ export function GscPropertySetupHelp({
           >
             Open Search Console ↗
           </a>
-          <a
-            href="https://openseo.so/blogs/google-search-console-setup"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline underline-offset-4"
-          >
-            Setup guide
-          </a>
         </div>
       </div>
       <div className="flex flex-wrap gap-2">

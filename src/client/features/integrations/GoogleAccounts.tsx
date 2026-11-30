@@ -175,7 +175,7 @@ function AccountRow({
           <>
             {" "}
             <a
-              href={`${GSC_SELF_HOSTED_SETUP_DOCS_URL}#troubleshooting`}
+              href={GSC_SELF_HOSTED_SETUP_DOCS_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="underline underline-offset-4"

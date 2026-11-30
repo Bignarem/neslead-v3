@@ -17,9 +17,6 @@ import {
 } from "@/client/components/ui/combobox";
 import { useState, type ReactNode } from "react";
 
-const GSC_SETUP_GUIDE_URL =
-  "https://openseo.so/blogs/google-search-console-setup";
-
 export type GooglePickerSelection = { accountId: string; propertyId: string };
 type Property = {
   id: string;
@@ -247,13 +244,8 @@ export function GooglePropertyPicker({
           ) ? (
             <p className="text-xs text-muted-foreground">
               Having trouble?{" "}
-              <a
-                href={GSC_SETUP_GUIDE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline underline-offset-4"
-              >
-                Setup guide ↗
+              <a href="/support" className="underline underline-offset-4">
+                Contact support
               </a>
             </p>
           ) : null}

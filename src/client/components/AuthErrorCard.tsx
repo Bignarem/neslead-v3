@@ -13,11 +13,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/client/components/ui/card";
-import { getClientAuthMode, usesBetterAuthClient } from "@/lib/auth-mode";
+import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { getSignInHref, getSignInHrefForLocation } from "@/lib/auth-redirect";
-
-const CLOUDFLARE_SETUP_GUIDE_URL =
-  "https://github.com/every-app/open-seo/blob/main/docs/SELF_HOSTING_CLOUDFLARE.md#2-configure-authentication-and-secrets";
 
 type CardProps = {
   message: string;
@@ -45,7 +42,7 @@ export function AuthErrorCard({
 
   const message = getStandardErrorMessage(
     error,
-    "Something went wrong. Please try again.",
+    "Algo salió mal. Inténtalo de nuevo.",
   );
   return (
     <div className="flex h-full min-w-0 flex-1 items-center justify-center p-4">
@@ -59,63 +56,25 @@ export function AuthErrorCard({
 }
 
 function AuthConfigErrorCard({ message, onRetry }: CardProps) {
-  // The hint names the settings of the mode the server actually runs; the
-  // alert above already carries the server's exact message.
-  const clientAuthMode = getClientAuthMode();
-
   return (
     <Card className="w-full max-w-2xl">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <ShieldAlert className="size-5 text-destructive" />
-          Authentication setup required
+          Problema de acceso
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <Alert variant="destructive">
           <AlertDescription>{message}</AlertDescription>
         </Alert>
-
-        {clientAuthMode === "hosted" ? (
-          <p className="text-muted-foreground">
-            Hosted mode requires{" "}
-            <code className="mx-1">BETTER_AUTH_SECRET</code>
-            (32+ characters), <code className="mx-1">BETTER_AUTH_URL</code>, and
-            Google OAuth credentials on the deployment.
-          </p>
-        ) : null}
-        {clientAuthMode === "everyapp" ? (
-          <p className="text-muted-foreground">
-            OpenSEO runs behind an Every App gateway, which signs people in.
-            Install it with <code className="mx-1">pnpm everyapp install</code>{" "}
-            so it gets the gateway&apos;s identity keys, and open it through the
-            gateway.
-          </p>
-        ) : null}
-        {clientAuthMode === "cloudflare_access" ? (
-          <p className="text-muted-foreground">
-            Cloudflare Access mode requires
-            <code className="mx-1">TEAM_DOMAIN</code> (a full https URL) and
-            <code className="mx-1">POLICY_AUD</code> set on the deployment, with
-            an Access application protecting this hostname.
-          </p>
-        ) : null}
+        <p className="text-muted-foreground">
+          Si el problema sigue, contáctanos por soporte.
+        </p>
       </CardContent>
-      <CardFooter className="justify-end gap-2">
+      <CardFooter className="justify-end">
         <Button variant="ghost" onClick={onRetry}>
-          Try Again
-        </Button>
-        <Button
-          nativeButton={false}
-          render={
-            <a
-              href={CLOUDFLARE_SETUP_GUIDE_URL}
-              target="_blank"
-              rel="noreferrer"
-            />
-          }
-        >
-          Open Setup Guide
+          Reintentar
         </Button>
       </CardFooter>
     </Card>
@@ -145,17 +104,14 @@ function UnauthenticatedErrorCard({ message, onRetry }: CardProps) {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
-        <CardTitle>Authentication required</CardTitle>
+        <CardTitle>Inicia sesión</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4 text-muted-foreground">
         <p>{message}</p>
-        <p>
-          This deployment uses external authentication. Refresh your access
-          session, then try again.
-        </p>
+        <p>Vuelve a iniciar sesión e inténtalo de nuevo.</p>
       </CardContent>
       <CardFooter className="justify-end">
-        <Button onClick={onRetry}>Try Again</Button>
+        <Button onClick={onRetry}>Reintentar</Button>
       </CardFooter>
     </Card>
   );

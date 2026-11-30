@@ -33,7 +33,8 @@ vi.mock("cloudflare:workers", () => ({
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: vi.fn().mockResolvedValue(true),
-  getOptionalEnvValue: vi.fn(),
+  getOptionalEnvValue: async (name: string) =>
+    name === "BILLING_PROVIDER" ? "autumn" : undefined,
 }));
 vi.mock("@/server/lib/posthog", () => ({
   captureServerEvent: captureEventMock,
@@ -279,7 +280,7 @@ describe("an audit the site refused", () => {
     const text = await statusText({});
 
     expect(text).toContain("The site rate limited the crawler");
-    expect(text).toContain("https://openseo.so/docs/crawler");
+    expect(text).toContain('allowlist the "neslead-Audit" user agent');
     expect(text).not.toContain("run_site_audit");
   });
 

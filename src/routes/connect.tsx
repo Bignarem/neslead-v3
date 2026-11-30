@@ -68,13 +68,13 @@ function ConnectPage() {
   return (
     <AuthPageShell>
       <AuthPageCard
-        title="Connecting OpenSEO"
-        helperText="This takes a few seconds. You'll go back to your AI app when it's done."
+        title="Conectando con neslead"
+        helperText="Tarda unos segundos. Volverás a tu app de IA cuando termine."
         footer={
           <p className="text-center text-sm text-muted-foreground">
-            Already have an OpenSEO account?{" "}
+            ¿Ya tienes una cuenta de neslead?{" "}
             <a href={signInHref} className="underline">
-              Sign in
+              Inicia sesión
             </a>
           </p>
         }

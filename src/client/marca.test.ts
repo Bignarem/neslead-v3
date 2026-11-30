@@ -19,15 +19,35 @@ import { describe, expect, it } from "vitest";
  * It reads the source files as plain text. The only way a match doesn't
  * fail the build is an explicit line below, with a reason a human wrote
  * after checking the real gate against the real deployed .env.preview.
+ *
+ * Scope: src/client, src/routes and src/shared, plus the server renderers a
+ * visitor reaches without a session (shared report page, its OG image, and
+ * the embed pages), listed one by one in SCAN_FILES.
  */
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-// Directories this test is responsible for. The brief scopes it to these two
-// — everything a client's browser ever loads is reachable from here (routes
-// + the client feature/component tree). Server code, emails, and docs are
-// out of scope for this specific test.
-const SCAN_ROOTS = ["src/client", "src/routes"];
+// Directories this test is responsible for: the routes, the client
+// feature/component tree, and src/shared (copy both sides import, such as
+// audit fix texts and legal URLs, which ends up on screen).
+const SCAN_ROOTS = ["src/client", "src/routes", "src/shared"];
+
+// Server renderers a visitor sees without a session: the shared report page
+// (/s/$token), its OG image (/s/$token/og.png), the embed pages (/e/$token),
+// and the rank-grid script that /s/$token/raw and /r/$reportId inject into a
+// report document (src/shared/report-sandbox.ts). The report HTML itself is
+// stored content, and /report-map only proxies map tiles. The rest of
+// src/server (emails, MCP copy) is still out of scope.
+const SCAN_FILES = [
+  "src/server/features/reports/sharePage.tsx",
+  "src/server/features/reports/reportSocialImage.tsx",
+  "src/server/features/embeds/embedRoutes.ts",
+  "src/server/features/embeds/EmbedService.ts",
+  "src/report-widgets/rank-grid.ts",
+  // El User-Agent del rastreador: el dueño de un sitio lo lee en sus logs y lo escribe en su
+  // WAF o en robots.txt, así que es marca visible.
+  "src/server/lib/audit/web-bot-auth.ts",
+];
 
 // Only files that can end up in a client's browser. Test files never render
 // for a client — they're fixtures and assertions, not interface — so they're
@@ -56,6 +76,11 @@ interface WhitelistEntry {
 
 // prettier-ignore
 const WHITELIST: WhitelistEntry[] = [
+  {
+    file: "src/server/lib/audit/web-bot-auth.ts",
+    match: "SIGNATURE_AGENT_ORIGIN = \"https://app.openseo.so\"",
+    reason: "Origen de la firma Web Bot Auth: solo lo lee un verificador automático, no una persona. Pasa a app.neslead.com en el paso 7 del plan de migración, con el dominio propio (anotado en docs/nes/deuda-tecnica.md).",
+  },
   // --- Internal identifiers: variable/constant/function names, module
   // paths, CSS theme names, localStorage keys, HTML id/aria plumbing. A
   // client never reads these as prose; they only ever appear as source code,
@@ -64,11 +89,6 @@ const WHITELIST: WhitelistEntry[] = [
     file: "src/client/components/SerpLocationCombobox.tsx",
     match: "@/server/lib/dataforseo/serp-locations",
     reason: "Ruta de módulo interna del servidor (import type), no es texto de interfaz.",
-  },
-  {
-    file: "src/client/features/backlinks/BacklinksPageSections.tsx",
-    match: "MAX_DATAFORSEO_FILTER_CONDITIONS",
-    reason: "Nombre de constante interna (límite de condiciones de filtro), nunca se muestra en pantalla.",
   },
   {
     file: "src/client/features/backlinks/useBacklinksFilters.ts",
@@ -91,11 +111,6 @@ const WHITELIST: WhitelistEntry[] = [
     reason: "Nombre de constante interna (límite de condiciones de filtro), nunca se muestra en pantalla.",
   },
   {
-    file: "src/client/features/billing/BillingFeatureBreakdown.tsx",
-    match: "mapDataforseoPathToCreditFeature",
-    reason: "Nombre de función interna; sus valores de retorno (CREDIT_FEATURE_LABELS en src/shared/billing-credit-features.ts) no incluyen el nombre del proveedor.",
-  },
-  {
     file: "src/client/lib/active-project.ts",
     match: "openseo:lastProjectId",
     reason: "Clave de localStorage, identificador interno que el cliente nunca lee.",
@@ -109,21 +124,6 @@ const WHITELIST: WhitelistEntry[] = [
     file: "src/client/styles/app.css",
     match: "openseo",
     reason: "Selectores CSS para los temas 'openseo'/'openseo-dark' (ver src/client/lib/theme.ts); identificadores de plumbing, no texto visible.",
-  },
-  {
-    file: "src/client/layout/AppShellParts.tsx",
-    match: "dataforseo-setup-title",
-    reason: "Valor de atributo id/aria-labelledby, no es contenido leído. El texto visible del modal ya está de-brandeado ('Falta completar la configuración de la cuenta').",
-  },
-  {
-    file: "src/client/layout/AppShellParts.tsx",
-    match: "dataforseo-setup-description",
-    reason: "Valor de atributo id/aria-describedby, no es contenido leído. El texto visible del modal ya está de-brandeado.",
-  },
-  {
-    file: "src/client/layout/AppShell.tsx",
-    match: "DATAFORSEO_HELP_PATH",
-    reason: "Nombre de constante interna usada solo para comparar location.pathname, no es texto visible.",
   },
   {
     file: "src/client/lib/error-messages.ts",
@@ -161,34 +161,14 @@ const WHITELIST: WhitelistEntry[] = [
   // component from render. Each entry names the exact gate and confirms
   // (via `grep -rln` at review time) that the file has no other importer. ---
   {
-    file: "src/client/features/ai-mcp/AvailableTools.tsx",
-    match: "OpenSEO",
-    reason: "Solo lo importa src/routes/_app/ai.tsx, cuyo beforeLoad lanza notFound() si AI_AGENT_ENABLED === \"false\" (.env.preview: AI_AGENT_ENABLED=false). Único importador confirmado.",
-  },
-  {
-    file: "src/client/features/dashboard/McpConnectCard.tsx",
-    match: "OpenSEO",
-    reason: "Solo lo importa DashboardPage.tsx, que lo excluye del arreglo `cards` cuando `!aiAgentEnabled` (AI_AGENT_ENABLED === \"false\" en .env.preview). Único importador confirmado.",
-  },
-  {
-    file: "src/client/features/dashboard/DashboardPage.tsx",
-    match: "OpenSEO",
-    reason: "El texto vive en HERO_COPY.mcp. dashboardSteps.ts excluye \"mcp\" de STEP_ORDER cuando AI_AGENT_ENABLED === \"false\", y computeNextStep solo devuelve pasos de STEP_ORDER: ese texto nunca se renderiza con la bandera actual.",
-  },
-  {
     file: "src/client/features/sam/SamSetupGate.tsx",
     match: "OpenSEO",
-    reason: "Solo lo importa SamChat.tsx, que solo se usa en src/routes/_project/p/$projectId/sam.tsx, cuyo beforeLoad lanza notFound() si AI_AGENT_ENABLED === \"false\".",
+    reason: "Solo lo importa SamChat.tsx, que solo se usa en src/routes/_app/p/$projectId/sam.tsx, cuyo beforeLoad lanza notFound() si AI_AGENT_ENABLED === \"false\" (línea 12).",
   },
   {
     file: "src/client/features/sam/SamSidebarPanel.tsx",
     match: "OpenSEO",
-    reason: "Se importa en Sidebar.tsx pero solo se renderiza cuando view === \"chat\"; ese estado solo se alcanza vía openChat(), que solo lo dispara el botón de pestaña \"Chat\", oculto por Sidebar.tsx cuando aiAgentEnabled es falso. Con AI_AGENT_ENABLED=false no hay forma de llegar a view === \"chat\".",
-  },
-  {
-    file: "src/client/features/sam/SamChat.tsx",
-    match: "OpenSEO",
-    reason: "Solo se usa en src/routes/_project/p/$projectId/sam.tsx, gated por AI_AGENT_ENABLED === \"false\".",
+    reason: "Solo lo importa Sidebar.tsx, que lo pinta solo si onSamRoute es verdadero; onSamRoute exige AI_AGENT_ENABLED !== \"false\" (Sidebar.tsx:148). Con AI_AGENT_ENABLED=false nunca se pinta.",
   },
   {
     file: "src/routes/_app/ai.tsx",
@@ -201,41 +181,279 @@ const WHITELIST: WhitelistEntry[] = [
     reason: "Mismo gate que la entrada anterior de este archivo (beforeLoad -> notFound() con AI_AGENT_ENABLED=false); cubre la forma con guion (every-app/open-seo) de los comandos de instalación de skills.",
   },
 
-  // --- Gated behind ONBOARDING_ENABLED=false (verified in .env.preview),
+  // --- Gated behind ONBOARDING_ENABLED=false (staging value per the brief),
   // added by this task: both onboarding routes now throw notFound() in
   // beforeLoad when the flag is off, matching the pattern already proven
   // for AI_AGENT_ENABLED. Before this task neither route checked the flag
   // at all — only the auto-redirect into onboarding did — so the route was
   // reachable by direct URL despite the flag. See docs/nes/marca.md. ---
   {
-    file: "src/routes/_authenticated.onboarding.index.tsx",
-    match: "ben@openseo.so",
-    reason: "El beforeLoad de esta misma ruta (arriba en este archivo) lanza notFound() si ONBOARDING_ENABLED === \"false\" (.env.preview: ONBOARDING_ENABLED=false).",
+    file: "src/client/features/onboarding/AnalyticsOnboardingStep.tsx",
+    match: "Help make OpenSEO better",
+    reason: "Solo lo importa PostSignupOnboarding.tsx, que solo usa src/routes/_authenticated.onboarding.index.tsx; su beforeLoad lanza notFound() si ONBOARDING_ENABLED === \"false\" (línea 57). Valor de staging según el encargo: ONBOARDING_ENABLED=false.",
   },
   {
-    file: "src/client/features/onboarding/PostSignupOnboarding.tsx",
-    match: "OpenSEO",
-    reason: "Solo lo importa src/routes/_authenticated.onboarding.index.tsx, gated por ONBOARDING_ENABLED === \"false\".",
+    file: "src/client/features/onboarding/AnalyticsOnboardingStep.tsx",
+    match: "help improve OpenSEO.",
+    reason: "Mismo gate que la entrada anterior (_authenticated.onboarding.index.tsx:57, ONBOARDING_ENABLED=false).",
   },
   {
-    file: "src/client/features/onboarding/SearchConsoleOnboardingStep.tsx",
+    file: "src/client/features/onboarding/OnboardingCard.tsx",
     match: "OpenSEO",
-    reason: "Solo lo importa PostSignupOnboarding.tsx, que a su vez está gated (ver entrada anterior).",
+    reason: "Solo lo importa PostSignupOnboarding.tsx, detrás del mismo notFound() de _authenticated.onboarding.index.tsx:57 (ONBOARDING_ENABLED=false). La línea es solo la palabra, así que el match no puede ser más estrecho.",
   },
   {
-    file: "src/client/features/onboarding/OnboardingChat.tsx",
-    match: "OpenSEO",
-    reason: "Solo se usa en src/routes/_authenticated.onboarding.chat.tsx, cuyo beforeLoad lanza notFound() si ONBOARDING_ENABLED === \"false\".",
+    file: "src/client/features/dashboard/DashboardSetupAction.tsx",
+    match: "Use OpenSEO to set up a separate project",
+    reason: "Solo lo importa DashboardOnboarding.tsx, que DashboardPage.tsx:155 deja fuera del árbol si ONBOARDING_ENABLED === \"false\" (staging: false según el encargo).",
   },
   {
-    file: "src/client/features/onboarding/OnboardingChatConversation.tsx",
-    match: "OpenSEO",
-    reason: "Solo lo importa OnboardingChat.tsx, gated por ONBOARDING_ENABLED === \"false\" (ver entrada anterior).",
+    file: "src/client/features/dashboard/DashboardSetupAction.tsx",
+    match: "\"https://app.openseo.so\"",
+    reason: "Mismo gate que la entrada anterior (DashboardPage.tsx:155, ONBOARDING_ENABLED=false).",
   },
   {
-    file: "src/client/features/onboarding/OnboardingChatParts.tsx",
-    match: "OpenSEO",
-    reason: "Los dos componentes que usan estas piezas están gated: OnboardingChatConversation.tsx (ruta onboarding/chat, ONBOARDING_ENABLED === \"false\") y SamConversation.tsx (ruta sam, AI_AGENT_ENABLED === \"false\"; ese segundo camino además sobreescribe el placeholder sin nombrar la marca).",
+    file: "src/client/features/dashboard/DashboardSetupAction.tsx",
+    match: "OpenSEO skills set up in this agent",
+    reason: "Mismo gate (DashboardPage.tsx:155, ONBOARDING_ENABLED=false); además es el paso \"skills\", que dashboardSteps.ts:88 quita con AI_AGENT_ENABLED=false.",
+  },
+  {
+    file: "src/client/features/dashboard/dashboardSteps.ts",
+    match: "Use OpenSEO inside Claude",
+    reason: "Paso \"mcp\": getVisibleSteps lo quita con AI_AGENT_ENABLED=false (dashboardSteps.ts:88), y su único consumidor, DashboardOnboarding, no se pinta con ONBOARDING_ENABLED=false (DashboardPage.tsx:155).",
+  },
+  {
+    file: "src/client/features/dashboard/dashboardSteps.ts",
+    match: "Try OpenSEO skills",
+    reason: "Paso \"skills\": mismo doble gate que la entrada anterior (dashboardSteps.ts:88 y DashboardPage.tsx:155).",
+  },
+
+  // --- Gated behind AI_AGENT_ENABLED=false (staging value per the v0.1.32
+  // brief; .env.preview itself is blocked from reading here). Each entry
+  // names every importer chain and the gate it ends at. ---
+  {
+    file: "src/client/features/dashboard/DashboardAgentCard.tsx",
+    match: "Use OpenSEO in ChatGPT or Claude",
+    reason: "Solo lo importa DashboardPage.tsx, que pinta DashboardAgentCard y DashboardAgentPromptCard solo si AI_AGENT_ENABLED !== \"false\" (DashboardPage.tsx:122).",
+  },
+  {
+    file: "src/client/features/dashboard/DashboardAgentCard.tsx",
+    match: "Use OpenSEO to audit",
+    reason: "DashboardAgentPromptCard, mismo gate que la entrada anterior (DashboardPage.tsx:122, AI_AGENT_ENABLED=false).",
+  },
+  {
+    file: "src/client/features/ai-mcp/AgentSetupPanel.tsx",
+    match: "configure OpenSEO for you",
+    reason: "Lo importan AgentSetup.tsx (solo desde PostSignupOnboarding, tras el notFound() de _authenticated.onboarding.index.tsx:57 con ONBOARDING_ENABLED=false) y DashboardSetupAction.tsx (tras DashboardPage.tsx:155, ONBOARDING_ENABLED=false).",
+  },
+  {
+    file: "src/client/features/ai-mcp/AgentSetupPanel.tsx",
+    match: "OpenSEO plugin",
+    reason: "Mismos dos caminos y gates que la entrada anterior (onboarding.index.tsx:57 y DashboardPage.tsx:155).",
+  },
+  {
+    file: "src/client/features/ai-mcp/AgentSetupPanel.tsx",
+    match: "openseo.so/docs/agent-setup",
+    reason: "Mismos dos caminos y gates que la entrada anterior (onboarding.index.tsx:57 y DashboardPage.tsx:155).",
+  },
+  {
+    file: "src/client/features/ai-mcp/agentInstalls.ts",
+    match: "claude.ai/directory/connectors/openseo",
+    reason: "Lo importan AgentSetup.tsx (onboarding.index.tsx:57), DashboardSetupAction.tsx (DashboardPage.tsx:155, ONBOARDING_ENABLED=false) y DashboardAgentCard.tsx (DashboardPage.tsx:122, AI_AGENT_ENABLED=false).",
+  },
+  {
+    file: "src/client/features/ai-mcp/agentSetupPrompt.ts",
+    match: ".agents/skills/setup-openseo/SKILL.md?raw",
+    reason: "Ruta de módulo (import ?raw), no texto. El texto que carga solo se muestra por AgentSetup (onboarding.index.tsx:57), DashboardSetupAction (DashboardPage.tsx:155) y src/routes/_app/ai.tsx, cuyo beforeLoad lanza notFound() con AI_AGENT_ENABLED=false (línea 76).",
+  },
+  {
+    file: "src/client/features/ai-mcp/agentSetupPrompt.ts",
+    match: "https://app.openseo.so",
+    reason: "Cadena que se busca para reemplazarla por el origen propio; mismos tres caminos y gates que la entrada anterior.",
+  },
+  {
+    file: "src/client/features/sam/SamBetaGate.tsx",
+    match: "the OpenSEO MCP and skills",
+    reason: "Solo lo importa SamChat.tsx, que solo usa src/routes/_app/p/$projectId/sam.tsx; su beforeLoad lanza notFound() si AI_AGENT_ENABLED === \"false\" (línea 12).",
+  },
+  {
+    file: "src/client/features/sam/SamBetaGate.tsx",
+    match: "recommend using OpenSEO there",
+    reason: "Mismo gate que la entrada anterior (sam.tsx:12, AI_AGENT_ENABLED=false).",
+  },
+  {
+    file: "src/client/features/settings/McpConnectionsSettings.tsx",
+    match: "signed in to OpenSEO with OAuth",
+    reason: "Solo lo pinta src/routes/_app/settings/index.tsx:46 con isHosted && aiAgentEnabled; aiAgentEnabled es AI_AGENT_ENABLED !== \"false\" (línea 32), falso en staging.",
+  },
+  {
+    file: "src/client/features/settings/McpConnectionsSettings.tsx",
+    match: "sign in to OpenSEO again",
+    reason: "Mismo gate que la entrada anterior (settings/index.tsx:46, AI_AGENT_ENABLED=false).",
+  },
+  {
+    file: "src/client/features/settings/McpConnectionsSettings.tsx",
+    match: "stripe projects add openseo/api",
+    reason: "Mismo gate que la entrada anterior (settings/index.tsx:46, AI_AGENT_ENABLED=false).",
+  },
+
+  // --- Every App mode only (AUTH_MODE=everyapp). Staging runs
+  // AUTH_MODE=hosted, so these branches never render there. ---
+  {
+    file: "src/client/features/every-app/ImportFromSelfHosted.tsx",
+    match: "self-hosted OpenSEO",
+    reason: "Solo lo pinta EveryAppSettings en src/routes/_app/settings/index.tsx:44, con isEveryAppClientAuthMode() (AUTH_MODE === \"everyapp\"); staging corre AUTH_MODE=hosted.",
+  },
+  {
+    file: "src/client/features/every-app/ImportFromSelfHosted.tsx",
+    match: "from an OpenSEO you host",
+    reason: "Mismo gate que la entrada anterior (settings/index.tsx:44, solo AUTH_MODE=everyapp).",
+  },
+  {
+    file: "src/client/features/every-app/MoveToEveryAppSettings.tsx",
+    match: "everyapp.com/docs/apps/openseo",
+    reason: "settings/index.tsx:50 devuelve null si isHosted || isEveryAppClientAuthMode(); solo se pinta en modos self-hosted (cloudflare_access, local_noauth). Staging corre AUTH_MODE=hosted.",
+  },
+  {
+    file: "src/client/features/every-app/MoveToEveryAppSettings.tsx",
+    match: "OpenSEO on your Gateway",
+    reason: "Mismo gate que la entrada anterior (settings/index.tsx:50, oculto con AUTH_MODE=hosted).",
+  },
+  {
+    file: "src/client/features/every-app/MoveToEveryAppSettings.tsx",
+    match: "github.com/every-app/open-seo",
+    reason: "Mismo gate que la entrada anterior (settings/index.tsx:50, oculto con AUTH_MODE=hosted).",
+  },
+  {
+    file: "src/client/features/every-app/MoveToEveryAppSettings.tsx",
+    match: "self-hosted OpenSEO.",
+    reason: "Mismo gate que la entrada anterior (settings/index.tsx:50, oculto con AUTH_MODE=hosted).",
+  },
+  {
+    file: "src/client/features/every-app/MoveToEveryAppSettings.tsx",
+    match: "openseo.yourdomain.com",
+    reason: "Mismo gate que la entrada anterior (settings/index.tsx:50, oculto con AUTH_MODE=hosted).",
+  },
+  {
+    file: "src/client/features/every-app/runEveryAppMove.ts",
+    match: "OpenSEO on your Gateway",
+    reason: "Solo lo importa MoveToEveryAppSettings.tsx, oculto con AUTH_MODE=hosted (settings/index.tsx:50).",
+  },
+  {
+    file: "src/client/features/every-app/runEveryAppMove.ts",
+    match: "different OpenSEO versions",
+    reason: "Mismo gate que la entrada anterior (solo MoveToEveryAppSettings, settings/index.tsx:50).",
+  },
+  {
+    file: "src/client/features/crawler-access/CrawlerAccessForm.tsx",
+    match: "--app openseo",
+    reason: "Rama de CrawlerAccessSetupHint dentro de if (isEveryAppClientAuthMode()) (CrawlerAccessForm.tsx:22); con AUTH_MODE=hosted se pinta la otra rama. Además es el nombre real de la app en el comando.",
+  },
+
+  // --- Off unless VITE_OPENSEO_LEGACY_DOCKER=true, which staging does not
+  // set (per the v0.1.32 brief). ---
+  {
+    file: "src/client/layout/AppShellParts.tsx",
+    match: "SELF_HOSTING_DOCKER.md#move-from-the-old-docker-image",
+    reason: "DOCKER_MOVE_URL solo se usa en LegacyDockerBanner, que devuelve null si VITE_OPENSEO_LEGACY_DOCKER !== \"true\" (AppShellParts.tsx:61); staging no define esa variable.",
+  },
+  {
+    file: "src/client/layout/AppShellParts.tsx",
+    match: "VITE_OPENSEO_LEGACY_DOCKER",
+    reason: "Nombre real de la variable de entorno que hace de gate; no es texto visible.",
+  },
+  {
+    file: "src/client/layout/AppShellParts.tsx",
+    match: "openseo:docker-move-dismissed",
+    reason: "Clave de localStorage, identificador interno que el cliente nunca lee.",
+  },
+
+  // --- Internal identifiers added by upstream v0.1.32 or by widening the
+  // scan to src/shared and the public server renderers. ---
+  {
+    file: "src/client/widgets/useMcpHost.ts",
+    match: "\"openseo-dark\" : \"openseo\"",
+    reason: "Nombres de tema de daisyUI (ver src/client/lib/theme.ts y app.css); atributo data-theme, no prosa.",
+  },
+  {
+    file: "src/client/widgets/useMcpHost.ts",
+    match: "_meta?.openSeoWidget",
+    reason: "Clave del protocolo entre el servidor MCP (src/server/mcp/widget-results.ts) y el widget; nunca se muestra.",
+  },
+  {
+    file: "src/client/components/ui/chart.tsx",
+    match: "[data-theme=openseo-dark]",
+    reason: "Selector CSS del tema oscuro de daisyUI (ver src/client/lib/theme.ts); identificador, no texto visible.",
+  },
+  {
+    file: "src/client/features/backlinks/backlinksFilterTypes.ts",
+    match: "MAX_DATAFORSEO_FILTER_CONDITIONS",
+    reason: "Nombre de constante interna (límite de condiciones de filtro), nunca se muestra en pantalla.",
+  },
+  {
+    file: "src/shared/chatgpt-sign-in.ts",
+    match: "https://openseo.local",
+    reason: "Base ficticia para que new URL() acepte una ruta relativa; solo se leen pathname y searchParams, nunca se muestra.",
+  },
+  {
+    file: "src/shared/embeds.ts",
+    match: "openseo-embed",
+    reason: "id del elemento <script> que lleva el JSON de la página embebida; plumbing del DOM.",
+  },
+  {
+    file: "src/shared/error-codes.ts",
+    match: "DATAFORSEO_AUTH_FAILED",
+    reason: "Código de error interno (ver la entrada de error-messages.ts); su mensaje visible ya no nombra la marca.",
+  },
+  {
+    file: "src/shared/gateway-setup-messages.ts",
+    match: "DATAFORSEO_NOT_SET_UP_MESSAGE",
+    reason: "Nombre de constante interna.",
+  },
+  {
+    file: "src/shared/gateway-setup-messages.ts",
+    match: "secret set DATAFORSEO_API_KEY",
+    reason: "Nombre real del secreto en el comando que hay que teclear; el resto del mensaje ya dice 'the data provider'. Solo sale tras un gateway de Every App.",
+  },
+  {
+    file: "src/shared/guest-account.ts",
+    match: "guest.openseo.invalid",
+    reason: "Dominio sintético de los correos de cuentas invitadas; solo lo importa código de servidor (src/server/auth, src/lib/auth.ts), y con INVITE_ONLY_SIGNUP=true no se crean invitados.",
+  },
+  {
+    file: "src/shared/mcp-contracts.ts",
+    match: "ui://openseo/research-v1.html",
+    reason: "URI del recurso MCP del widget; identificador del protocolo, no texto.",
+  },
+  {
+    file: "src/shared/privacy-choices.ts",
+    match: "openseo_privacy",
+    reason: "Nombre de cookie, identificador interno.",
+  },
+  {
+    file: "src/shared/privacy-choices.ts",
+    match: "host.endsWith(\".openseo.so\")",
+    reason: "Lógica que decide el dominio de la cookie; en un host de neslead es falsa y nada se muestra.",
+  },
+  {
+    file: "src/shared/privacy-choices.ts",
+    match: "Domain=openseo.so",
+    reason: "Rama de la misma lógica de dominio de cookie; solo aplica en openseo.so.",
+  },
+  {
+    file: "src/shared/privacy-choices.ts",
+    match: "openseo:privacy-choices-changed",
+    reason: "Nombre de evento del DOM, identificador interno.",
+  },
+  {
+    file: "src/shared/selfhost-checks.ts",
+    match: "looksLikeDataForSeoKey",
+    reason: "Nombre de función interna.",
+  },
+  {
+    file: "src/server/features/embeds/embedRoutes.ts",
+    match: "virtual:openseo-mcp-widget",
+    reason: "Id de módulo virtual de Vite (vite-plugin-mcp-widgets.ts); no es texto.",
   },
 ];
 
@@ -284,24 +502,22 @@ interface Hit {
 
 function scan(): Hit[] {
   const hits: Hit[] = [];
-  for (const root of SCAN_ROOTS) {
-    for (const file of listFiles(root)) {
-      const raw = readFileSync(join(REPO_ROOT, file), "utf8");
-      const cleaned = stripComments(raw).split("\n");
-      cleaned.forEach((line, index) => {
-        const lower = line.toLowerCase();
-        const needle = BANNED_NEEDLES.find((n) => lower.includes(n));
-        if (needle) {
-          hits.push({ file, line: index + 1, content: line.trim(), needle });
-        }
-      });
-    }
+  for (const file of [...SCAN_ROOTS.flatMap(listFiles), ...SCAN_FILES]) {
+    const raw = readFileSync(join(REPO_ROOT, file), "utf8");
+    const cleaned = stripComments(raw).split("\n");
+    cleaned.forEach((line, index) => {
+      const lower = line.toLowerCase();
+      const needle = BANNED_NEEDLES.find((n) => lower.includes(n));
+      if (needle) {
+        hits.push({ file, line: index + 1, content: line.trim(), needle });
+      }
+    });
   }
   return hits;
 }
 
 describe("marca: sin OpenSEO, openseo.so, ni el proveedor de datos SEO en la interfaz", () => {
-  it("no deja marca ajena visible en src/client/** ni src/routes/**", () => {
+  it("no deja marca ajena visible en src/client, src/routes, src/shared ni las páginas públicas del servidor", () => {
     const hits = scan();
     const usedWhitelistEntries = new Set<WhitelistEntry>();
 
