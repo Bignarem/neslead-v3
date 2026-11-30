@@ -3,6 +3,25 @@
 Cosas que se resolvieron con un atajo a propósito, no por descuido. Cada entrada dice qué se
 quitó, por qué, qué se pierde mientras tanto, y el paso exacto para revertir.
 
+## Crons de upstream v0.1.32 en staging (2026-11-30)
+
+**Estado real:** `.env.preview` ya tiene `WORKERS_PAID_PLAN=true`, y el worker `open-seo-neslead`
+tiene sus dos crons registrados desde el 2026-09-04 (`*/5 * * * *` y `17 3 * * *`, consultado
+por la API de Cloudflare). La entrada de arriba describe el atajo, pero en staging ya no está
+activo.
+
+**Lo que arranca con v0.1.32** (`src/server.ts`, manejador `scheduled`):
+
+- `17 3 * * *`: limpieza de OAuth KV y, en modo hosted, el barrido de referidos de Dub, el
+  borrado de datos de Google sin uso y las bajas de cuenta vencidas (`AccountDeletionService`).
+- `*/5 * * * *`: el vigilante de auditorías atascadas, los chequeos de posiciones programados
+  (gastan DataForSEO) y AI Visibility programado (gasta OpenRouter y DataForSEO, hasta 1000
+  respuestas por tick).
+
+Sobre una base recreada no hay trackers ni prompts, así que no se gasta nada hasta que alguien
+los configure. Antes de encender AI Visibility o de dar acceso a un cliente se revisa cada uno
+(paso 1 del plan de migración).
+
 ## Límites de CPU y cron triggers desactivados en previews sobre plan gratis (T7)
 
 **Qué se quitó:** en `alchemy.run.ts`, el worker `open-seo` (app principal) y `open-seo-audit`
