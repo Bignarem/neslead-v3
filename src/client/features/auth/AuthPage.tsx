@@ -7,7 +7,6 @@ import {
   getOAuthSignedQuery,
 } from "@/lib/auth-redirect";
 import { isHostedClientAuthMode, usesBetterAuthClient } from "@/lib/auth-mode";
-import { PRIVACY_URL, TERMS_URL } from "@/shared/terms";
 import { signUpStatusQueryOptions } from "./signUpStatus";
 import type { useSocialAuth } from "./useSocialAuth";
 
@@ -63,23 +62,23 @@ const termsLinkClassName =
 export function TermsAgreementNotice({ action }: { action: string }) {
   return (
     <p className="text-center text-sm leading-relaxed text-muted-foreground">
-      {action}, you agree to our{" "}
+      {action}, aceptas nuestros{" "}
       <a
-        href={TERMS_URL}
+        href="/terminos"
         target="_blank"
         rel="noreferrer"
         className={termsLinkClassName}
       >
-        Terms
+        Términos
       </a>{" "}
-      and{" "}
+      y nuestra{" "}
       <a
-        href={PRIVACY_URL}
+        href="/privacidad"
         target="_blank"
         rel="noreferrer"
         className={termsLinkClassName}
       >
-        Privacy Policy
+        Política de privacidad
       </a>
       .
     </p>
@@ -90,7 +89,7 @@ type SocialAuth = ReturnType<typeof useSocialAuth>;
 
 export function AuthMethodChooser({
   googleLabel,
-  emailLabel = "Continue with email",
+  emailLabel = "Continuar con correo",
   disabled,
   google,
   chatGpt,
@@ -125,7 +124,7 @@ export function AuthMethodChooser({
         disabled={disabled || anyBusy}
       >
         <GoogleLogo />
-        {google.isStarting ? "Opening Google..." : googleLabel}
+        {google.isStarting ? "Abriendo Google..." : googleLabel}
       </Button>
 
       {chatGpt ? (
@@ -144,7 +143,7 @@ export function AuthMethodChooser({
           data-oai-siwc-button-client={CHATGPT_CLIENT_ID}
         >
           <ChatGptLogo />
-          {chatGpt.isStarting ? "Opening ChatGPT..." : "Continue with ChatGPT"}
+          {chatGpt.isStarting ? "Abriendo ChatGPT..." : "Continuar con ChatGPT"}
         </Button>
       ) : null}
 
@@ -153,7 +152,7 @@ export function AuthMethodChooser({
         className="flex items-center gap-3 py-1 text-xs text-muted-foreground"
       >
         <span className="h-px flex-1 bg-border" />
-        or
+        o
         <span className="h-px flex-1 bg-border" />
       </div>
 
@@ -225,11 +224,9 @@ export function AuthPageCard({
   return (
     <div className={cn("w-full max-w-xs space-y-6", className)}>
       <div className="space-y-3 text-center">
-        <img
-          src="/transparent-logo.png"
-          alt="OpenSEO"
-          className="mx-auto size-10 rounded-lg"
-        />
+        <div className="text-2xl font-bold tracking-tight text-primary">
+          neslead
+        </div>
         <div>
           <h1 className="text-xl font-semibold text-balance">{title}</h1>
           {helperText ? (

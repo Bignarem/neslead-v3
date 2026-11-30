@@ -12,7 +12,7 @@ import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/accept-invitation/$id")({
-  head: () => pageHead("Accept invitation"),
+  head: () => pageHead("Aceptar invitación"),
   beforeLoad: () => {
     if (!usesBetterAuthClient()) {
       throw notFound();
@@ -45,11 +45,11 @@ function SignedOutInvitationCard({ invitationId }: { invitationId: string }) {
   const redirect = `/accept-invitation/${invitationId}`;
 
   return (
-    <AuthPageCard title="You&rsquo;re invited">
+    <AuthPageCard title="Te invitaron">
       <p className="text-sm text-muted-foreground">
-        You&rsquo;ve been invited to join an organization on OpenSEO. Sign in
-        with the email address that received the invitation, or create an
-        account with it, to accept.
+        Te invitaron a unirte a una organización en neslead. Para aceptar,
+        inicia sesión con el correo que recibió la invitación o crea una cuenta
+        con ese correo.
       </p>
       <div className="space-y-2">
         <Button
@@ -58,7 +58,7 @@ function SignedOutInvitationCard({ invitationId }: { invitationId: string }) {
           variant="secondary"
           className="w-full"
         >
-          Create account
+          Crear cuenta
         </Button>
         <Button
           nativeButton={false}
@@ -66,7 +66,7 @@ function SignedOutInvitationCard({ invitationId }: { invitationId: string }) {
           variant="ghost"
           className="w-full"
         >
-          Sign in
+          Iniciar sesión
         </Button>
       </div>
     </AuthPageCard>
@@ -93,7 +93,7 @@ function InvitationCard({
         query: { id: invitationId },
       });
       if (result.error) {
-        throw new Error(result.error.message || "Invitation not found");
+        throw new Error(result.error.message || "Invitación no encontrada");
       }
       return result.data;
     },
@@ -109,7 +109,7 @@ function InvitationCard({
       });
       if (accepted.error) {
         setActionError(
-          accepted.error.message || "We couldn't accept the invitation.",
+          accepted.error.message || "No pudimos aceptar la invitación.",
         );
         setPendingAction(null);
         return;
@@ -130,7 +130,7 @@ function InvitationCard({
       clearLastProjectId();
       window.location.assign("/");
     } catch {
-      setActionError("We couldn't accept the invitation. Please try again.");
+      setActionError("No pudimos aceptar la invitación. Intenta de nuevo.");
       setPendingAction(null);
     }
   }
@@ -144,7 +144,7 @@ function InvitationCard({
       });
       if (result.error) {
         setActionError(
-          result.error.message || "We couldn't decline the invitation.",
+          result.error.message || "No pudimos rechazar la invitación.",
         );
         setPendingAction(null);
         return;
@@ -152,14 +152,14 @@ function InvitationCard({
       captureClientEvent("team:invitation_decline");
       setDeclined(true);
     } catch {
-      setActionError("We couldn't decline the invitation. Please try again.");
+      setActionError("No pudimos rechazar la invitación. Intenta de nuevo.");
       setPendingAction(null);
     }
   }
 
   if (invitationQuery.isPending) {
     return (
-      <AuthPageCard title="Checking invitation...">
+      <AuthPageCard title="Comprobando la invitación...">
         <div className="flex justify-center py-4">
           <Spinner />
         </div>
@@ -169,18 +169,19 @@ function InvitationCard({
 
   if (invitationQuery.isError) {
     return (
-      <AuthPageCard title="Invitation unavailable">
+      <AuthPageCard title="Invitación no disponible">
         <p className="text-sm text-muted-foreground">
-          This invitation may have expired, been canceled, or belong to a
-          different email address. You&rsquo;re signed in as{" "}
+          Esta invitación puede haber vencido, haberse cancelado o ser para un
+          correo distinto. Iniciaste sesión como{" "}
           <span className="font-medium" data-ph-mask>
             {userEmail}
           </span>
           .
         </p>
         <p className="text-sm text-muted-foreground">
-          If the invitation was sent to another address, sign out and sign back
-          in with that email. Otherwise ask your teammate to send a new invite.
+          Si la invitación se envió a otro correo, cierra sesión y vuelve a
+          entrar con ese correo. Si no, pide a tu compañero que envíe una
+          invitación nueva.
         </p>
         <div className="space-y-2">
           <Button
@@ -193,7 +194,7 @@ function InvitationCard({
               signOutAndRedirect();
             }}
           >
-            Use a different account
+            Usar otra cuenta
           </Button>
           <Button
             nativeButton={false}
@@ -201,7 +202,7 @@ function InvitationCard({
             variant="ghost"
             className="w-full"
           >
-            Go to dashboard
+            Ir al panel
           </Button>
         </div>
       </AuthPageCard>
@@ -210,9 +211,9 @@ function InvitationCard({
 
   if (declined) {
     return (
-      <AuthPageCard title="Invitation declined">
+      <AuthPageCard title="Invitación rechazada">
         <p className="text-sm text-muted-foreground">
-          You declined the invitation to join{" "}
+          Rechazaste la invitación para unirte a{" "}
           <span className="font-medium">
             {invitationQuery.data.organizationName}
           </span>
@@ -224,23 +225,23 @@ function InvitationCard({
           variant="ghost"
           className="w-full"
         >
-          Go to dashboard
+          Ir al panel
         </Button>
       </AuthPageCard>
     );
   }
 
   return (
-    <AuthPageCard title="Join organization">
+    <AuthPageCard title="Unirse a la organización">
       <p className="text-sm text-muted-foreground">
         <span className="font-medium" data-ph-mask>
           {invitationQuery.data.inviterEmail}
         </span>{" "}
-        invited you to join{" "}
+        te invitó a unirte a{" "}
         <span className="font-medium">
           {invitationQuery.data.organizationName}
         </span>{" "}
-        on OpenSEO.
+        en neslead.
       </p>
       {actionError ? (
         <Alert variant="destructive">
@@ -256,7 +257,7 @@ function InvitationCard({
           disabled={pendingAction !== null}
           onClick={() => void handleAccept()}
         >
-          {pendingAction === "accept" ? "Joining..." : "Accept invitation"}
+          {pendingAction === "accept" ? "Uniéndote..." : "Aceptar invitación"}
         </Button>
         <Button
           type="button"
@@ -266,7 +267,7 @@ function InvitationCard({
           disabled={pendingAction !== null}
           onClick={() => void handleDecline()}
         >
-          {pendingAction === "decline" ? "Declining..." : "Decline"}
+          {pendingAction === "decline" ? "Rechazando..." : "Rechazar"}
         </Button>
       </div>
     </AuthPageCard>

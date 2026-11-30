@@ -16,6 +16,7 @@ import {
 } from "@/server/auth/guest-cookies";
 import { autumn } from "@/server/billing/autumn";
 import { FeatureFlag, isFeatureFlagOn } from "@/server/lib/featureFlags";
+import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 
 // Someone connecting an AI agent over MCP without an OpenSEO session gets a
 // guest account instead of a sign-up form: a user with a placeholder email and
@@ -69,6 +70,11 @@ export async function checkGuestEligibility(
 ): Promise<GuestEligibility> {
   if (!isHostedAuthMode(env.AUTH_MODE)) {
     return { eligible: false, reason: "not_hosted" };
+  }
+  // NES: a guest user is inserted without the user.create hook, so the
+  // invite-only gate (same predicate as auth.ts) has to close it here too.
+  if ((await getOptionalEnvValue("INVITE_ONLY_SIGNUP")) !== "false") {
+    return { eligible: false, reason: "invite_only" };
   }
   if (!sendsCodeToAgent(redirectUri)) {
     return { eligible: false, reason: "redirect_uri" };

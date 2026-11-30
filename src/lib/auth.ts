@@ -26,6 +26,7 @@ import {
   hasHostedTurnstileConfig,
 } from "@/lib/auth-turnstile";
 import { resolveSignInHostedOrganization } from "@/server/auth/default-hosted-organization";
+import { assertSignupAllowed } from "@/server/auth/invite-only-signup";
 import { onInvitationAccepted } from "@/server/auth/invited-member";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { GoogleAccountService } from "@/server/features/google/GoogleAccountService";
@@ -56,11 +57,12 @@ import { claimGuestFromCookie } from "@/server/auth/guest-accounts";
 import { RETURNING_BROWSER_COOKIE } from "@/server/auth/guest-cookies";
 import { isGuestEmail } from "@/shared/guest-account";
 import { runAfterResponse } from "@/server/lib/background";
+import { getOptionalEnvValue } from "@/server/lib/runtime-env";
+import { upsertHostedSignupContact } from "@/server/email/loops";
 import {
   sendHostedPasswordResetEmail,
   sendHostedVerificationEmail,
-  upsertHostedSignupContact,
-} from "@/server/email/loops";
+} from "@/server/email/resend";
 
 const hostedBaseUrlSchema = z
   .string()
@@ -344,7 +346,8 @@ function createAuth() {
           : null;
         if (!organizationId || !membership) {
           throw new APIError("FORBIDDEN", {
-            message: "Select an organization before creating an API key.",
+            message:
+              "Selecciona una organización antes de crear una clave de API.",
           });
         }
         return { context: { body: { metadata: { organizationId } } } };
@@ -401,6 +404,11 @@ function createAuth() {
           // throwaway-inbox domains before the user row is created. Self-hosted
           // has no shared credit pool to protect, so it's left untouched.
           before: async (user, ctx) => {
+            // NES: invite-only runs in every mode and before any return.
+            await assertSignupAllowed(
+              user.email,
+              (await getOptionalEnvValue("INVITE_ONLY_SIGNUP")) !== "false",
+            );
             if (!isHostedAuthMode(env.AUTH_MODE)) {
               return { data: user };
             }
@@ -551,7 +559,7 @@ function getHostedSecret() {
   return secret;
 }
 
-function getSocialProviders() {
+export function getSocialProviders() {
   // Google social login is hosted-only. Self-hosted builds the auth instance
   // for sessions and for the token-encryption secret that Search Console /
   // Analytics grants use (googleOAuth.ts) — so it must NOT require the
@@ -561,21 +569,20 @@ function getSocialProviders() {
     return {};
   }
 
-  return {
-    google: getGoogleSocialProviderConfig(),
-  };
+  const google = getGoogleSocialProviderConfig();
+  return google ? { google } : {};
 }
 
+// Google login is not part of the sold hosted-mode design (email + password,
+// verification, orgs, members, invitations, API keys, Turnstile) — it's an
+// optional extra. Missing credentials just omit the provider instead of
+// failing hosted mode altogether.
 function getGoogleSocialProviderConfig() {
   const googleClientId = env.GOOGLE_CLIENT_ID?.trim();
   const googleClientSecret = env.GOOGLE_CLIENT_SECRET?.trim();
 
-  if (!googleClientId) {
-    throw new Error("GOOGLE_CLIENT_ID is required in hosted mode");
-  }
-
-  if (!googleClientSecret) {
-    throw new Error("GOOGLE_CLIENT_SECRET is required in hosted mode");
+  if (!googleClientId || !googleClientSecret) {
+    return undefined;
   }
 
   return {
@@ -587,28 +594,25 @@ function getGoogleSocialProviderConfig() {
   };
 }
 
+// A propósito lee solo el binding de Workers (Reflect.get(env, ...)), no
+// process.env: hasBetterAuthConfig() es síncrona. Por eso NO llama a
+// hasResendEmailConfig() de resend.ts, que es async y mira process.env
+// primero: pueden diferir al probar el modo alojado en local si
+// RESEND_API_KEY solo está en process.env o en .env.local.
 function hasHostedAuthEmailConfig() {
-  const loopsVars = [
-    "LOOPS_API_KEY",
-    "LOOPS_TRANSACTIONAL_VERIFY_EMAIL_ID",
-    "LOOPS_TRANSACTIONAL_RESET_PASSWORD_ID",
-  ];
-
-  return loopsVars.every((name) => {
-    const value: unknown = Reflect.get(env, name);
-    return typeof value === "string" && value.trim() !== "";
-  });
+  const value: unknown = Reflect.get(env, "RESEND_API_KEY");
+  return typeof value === "string" && value.trim() !== "";
 }
 
 // Whether this deployment can serve its own accounts. Standalone needs only
-// the URL and the secret; hosted also needs Google sign-in, Turnstile, and
-// (unless bypassed) the transactional email templates.
+// the URL and the secret; hosted also needs Turnstile and (unless bypassed)
+// the transactional email. Google is deliberately absent: it's optional (see
+// getGoogleSocialProviderConfig), not part of what hosted mode requires.
 export function hasBetterAuthConfig() {
   try {
     getHostedBaseUrl();
     getHostedSecret();
     if (getAuthMode(env.AUTH_MODE) === "password") return true;
-    getGoogleSocialProviderConfig();
     return (
       hasHostedTurnstileConfig(env) &&
       (Reflect.get(env, "BYPASS_EMAIL_VERIFICATION") === "true" ||

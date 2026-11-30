@@ -27,14 +27,14 @@ import { z } from "zod";
 import { pageHead } from "@/client/lib/pageHead";
 
 const signInSchema = z.object({
-  email: z.string().trim().email("Enter a valid email address."),
-  password: z.string().min(1, "Enter your password."),
+  email: z.string().trim().email("Ingresa un correo electrónico válido."),
+  password: z.string().min(1, "Ingresa tu contraseña."),
 });
 
 const CHATGPT_AUTO_STARTED_KEY = "chatgpt-sign-in-auto-started";
 
 export const Route = createFileRoute("/_auth/sign-in")({
-  head: () => pageHead("Sign in"),
+  head: () => pageHead("Iniciar sesión"),
   validateSearch: authRedirectSearchSchema,
   component: SignInPage,
 });
@@ -135,14 +135,14 @@ function SignInPage() {
 
         formApi.setErrorMap({
           onSubmit: {
-            form: result.error.message || "We couldn't sign you in.",
+            form: result.error.message || "No pudimos iniciar tu sesión.",
             fields: {},
           },
         });
       } catch {
         formApi.setErrorMap({
           onSubmit: {
-            form: "Unable to sign in right now. Please try again.",
+            form: "No se pudo iniciar sesión en este momento. Intenta de nuevo.",
             fields: {},
           },
         });
@@ -152,12 +152,12 @@ function SignInPage() {
 
   return (
     <AuthPageCard
-      title="Sign in"
+      title="Iniciar sesión"
       footer={
         emailOnly ? (
           <p className="text-sm text-foreground/50">
-            Need an account? Ask an administrator for an invitation. Forgot your
-            password? Ask your server administrator to reset it.
+            ¿Necesitas una cuenta? Pide una invitación a un administrador.
+            ¿Olvidaste tu contraseña? Pide al administrador que la restablezca.
           </p>
         ) : isHostedMode ? (
           <div
@@ -173,7 +173,7 @@ function SignInPage() {
                 search={getSignInSearch(redirectTo)}
                 className="text-foreground underline underline-offset-2 hover:text-foreground/80 transition-colors"
               >
-                Forgot password?
+                ¿Olvidaste tu contraseña?
               </Link>
             ) : null}
             <Link
@@ -181,7 +181,7 @@ function SignInPage() {
               search={getSignInSearch(redirectTo)}
               className="text-foreground underline underline-offset-2 hover:text-foreground/80 transition-colors"
             >
-              Create account
+              Crear cuenta
             </Link>
           </div>
         ) : null
@@ -190,7 +190,7 @@ function SignInPage() {
       {!emailFormVisible ? (
         <>
           <AuthMethodChooser
-            googleLabel="Continue with Google"
+            googleLabel="Continuar con Google"
             disabled={!isHostedMode}
             google={google}
             chatGpt={chatGptEnabled ? chatGpt : undefined}
@@ -204,8 +204,8 @@ function SignInPage() {
             <TermsAgreementNotice
               action={
                 chatGptEnabled
-                  ? "By continuing with Google or ChatGPT"
-                  : "By continuing with Google"
+                  ? "Al continuar con Google o ChatGPT"
+                  : "Al continuar con Google"
               }
             />
           ) : null}
@@ -221,11 +221,11 @@ function SignInPage() {
             <form.AppField name="email">
               {(field) => (
                 <field.TextField
-                  label="Email address"
+                  label="Correo electrónico"
                   hideLabel
                   className={authInputClassName}
                   type="email"
-                  placeholder="Email address..."
+                  placeholder="Correo electrónico..."
                   autoComplete="email"
                   required
                 />
@@ -234,11 +234,11 @@ function SignInPage() {
             <form.AppField name="password">
               {(field) => (
                 <field.TextField
-                  label="Password"
+                  label="Contraseña"
                   hideLabel
                   className={authInputClassName}
                   type="password"
-                  placeholder="Password..."
+                  placeholder="Contraseña..."
                   autoComplete="current-password"
                   required
                 />
@@ -264,7 +264,7 @@ function SignInPage() {
                       className={authSubmitClassName}
                       pending={isSubmitting}
                     >
-                      {isSubmitting ? "Signing in..." : "Sign in"}
+                      {isSubmitting ? "Iniciando sesión..." : "Iniciar sesión"}
                     </Button>
                   </>
                 );

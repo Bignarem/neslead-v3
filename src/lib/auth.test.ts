@@ -10,15 +10,26 @@ type MockAuthEnv = {
   TURNSTILE_SECRET_KEY?: string;
   RESEND_API_KEY?: string;
   BYPASS_EMAIL_VERIFICATION?: string;
+  INVITE_ONLY_SIGNUP?: string;
 };
 
 const mockEnv = vi.hoisted(() => ({}) as MockAuthEnv);
 
-vi.mock("cloudflare:workers", () => ({ env: mockEnv }));
+vi.mock("cloudflare:workers", () => ({
+  env: mockEnv,
+  waitUntil: () => undefined,
+}));
+
+const authRepository = vi.hoisted(() => ({
+  hasPendingInvitationForEmail: vi.fn(),
+}));
+vi.mock("@/server/auth/repositories/AuthRepository", () => ({
+  AuthRepository: authRepository,
+}));
 
 // Google login is optional in hosted mode (see src/lib/auth.ts,
 // getGoogleSocialProviderConfig) — these baseline values are the rest of
-// what hasHostedAuthConfig() requires, so each test only has to vary the
+// what hasBetterAuthConfig() requires, so each test only has to vary the
 // one thing it's checking.
 function resetEnvToHostedBaseline() {
   for (const key of Object.keys(mockEnv) as (keyof MockAuthEnv)[]) {
@@ -64,18 +75,18 @@ describe("getSocialProviders", () => {
   });
 });
 
-describe("hasHostedAuthConfig", () => {
+describe("hasBetterAuthConfig", () => {
   it("is true without Google credentials — Google is optional, not required", async () => {
-    const { hasHostedAuthConfig } = await import("@/lib/auth");
-    expect(hasHostedAuthConfig()).toBe(true);
+    const { hasBetterAuthConfig } = await import("@/lib/auth");
+    expect(hasBetterAuthConfig()).toBe(true);
   });
 
   it("is true with Google credentials too — presence doesn't change the other requirements", async () => {
     mockEnv.GOOGLE_CLIENT_ID = "client-id";
     mockEnv.GOOGLE_CLIENT_SECRET = "client-secret";
 
-    const { hasHostedAuthConfig } = await import("@/lib/auth");
-    expect(hasHostedAuthConfig()).toBe(true);
+    const { hasBetterAuthConfig } = await import("@/lib/auth");
+    expect(hasBetterAuthConfig()).toBe(true);
   });
 
   it("is false without Turnstile — that stays required even though Google no longer is", async () => {
@@ -83,14 +94,56 @@ describe("hasHostedAuthConfig", () => {
     // closed (src/lib/auth-turnstile.ts) — the same case its own test covers.
     mockEnv.TURNSTILE_SITE_KEY = "site-key";
 
-    const { hasHostedAuthConfig } = await import("@/lib/auth");
-    expect(hasHostedAuthConfig()).toBe(false);
+    const { hasBetterAuthConfig } = await import("@/lib/auth");
+    expect(hasBetterAuthConfig()).toBe(false);
   });
 
   it("is false without an email path either", async () => {
     delete mockEnv.RESEND_API_KEY;
 
-    const { hasHostedAuthConfig } = await import("@/lib/auth");
-    expect(hasHostedAuthConfig()).toBe(false);
+    const { hasBetterAuthConfig } = await import("@/lib/auth");
+    expect(hasBetterAuthConfig()).toBe(false);
+  });
+});
+
+describe("user.create.before hook", () => {
+  async function runHook(authMode: string) {
+    mockEnv.AUTH_MODE = authMode;
+    const { getAuth } = await import("@/lib/auth");
+    const before = getAuth().options.databaseHooks?.user?.create?.before;
+    if (!before) throw new Error("user.create.before is not wired");
+    return before(
+      {
+        id: "u1",
+        name: "x",
+        email: "nobody@example.com",
+        emailVerified: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      null,
+    );
+  }
+
+  beforeEach(() => {
+    authRepository.hasPendingInvitationForEmail.mockReset();
+    authRepository.hasPendingInvitationForEmail.mockResolvedValue(false);
+    mockEnv.INVITE_ONLY_SIGNUP = "true";
+  });
+
+  it("refuses a sign-up without invitation when INVITE_ONLY_SIGNUP=true", async () => {
+    await expect(runHook("hosted")).rejects.toThrow(/invitación/);
+    expect(authRepository.hasPendingInvitationForEmail).toHaveBeenCalledWith(
+      "nobody@example.com",
+    );
+  });
+
+  it("treats an unset INVITE_ONLY_SIGNUP as invite-only", async () => {
+    delete mockEnv.INVITE_ONLY_SIGNUP;
+    await expect(runHook("hosted")).rejects.toThrow(/invitación/);
+  });
+
+  it("runs before the non-hosted early return too", async () => {
+    await expect(runHook("password")).rejects.toThrow(/invitación/);
   });
 });

@@ -19,6 +19,8 @@ const mockEnv = vi.hoisted(() => ({
   DATABASE_PROVIDER: "d1",
   AUTH_MODE: "hosted",
   BETTER_AUTH_SECRET: "x".repeat(32),
+  // Unset means invite-only (auth.ts); upstream's cases run with it open.
+  INVITE_ONLY_SIGNUP: "false",
 }));
 const mocks = vi.hoisted(() => ({
   isFeatureFlagOn: vi.fn(),
@@ -225,6 +227,37 @@ describe("guest accounts", () => {
         CLAUDE_CALLBACK,
       ),
     ).resolves.toEqual({ eligible: false, reason: "paused" });
+  });
+
+  it("creates no guest while sign-up is invite-only", async () => {
+    mockEnv.INVITE_ONLY_SIGNUP = "true";
+    try {
+      const eligibility = await guests.checkGuestEligibility(
+        connectRequest("203.0.113.7"),
+        CLAUDE_CALLBACK,
+      );
+      expect(eligibility).toEqual({ eligible: false, reason: "invite_only" });
+      if (eligibility.eligible) await insertGuest("203.0.113.7", eligibility);
+      const users = await client.execute("SELECT id FROM user");
+      expect(users.rows).toHaveLength(0);
+    } finally {
+      mockEnv.INVITE_ONLY_SIGNUP = "false";
+    }
+    await expect(createGuest("203.0.113.7")).resolves.toBeTruthy();
+  });
+
+  it("treats an unset INVITE_ONLY_SIGNUP as invite-only, like the sign-up hook", async () => {
+    mockEnv.INVITE_ONLY_SIGNUP = "";
+    try {
+      await expect(
+        guests.checkGuestEligibility(
+          connectRequest("203.0.113.7"),
+          CLAUDE_CALLBACK,
+        ),
+      ).resolves.toEqual({ eligible: false, reason: "invite_only" });
+    } finally {
+      mockEnv.INVITE_ONLY_SIGNUP = "false";
+    }
   });
 
   it("sends a browser that has signed in before to the sign-in page", async () => {

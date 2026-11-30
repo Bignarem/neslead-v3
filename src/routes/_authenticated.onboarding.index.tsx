@@ -1,6 +1,11 @@
 import { useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  notFound,
+  redirect,
+  useNavigate,
+} from "@tanstack/react-router";
 import { PlanPageAccountMenu } from "@/client/features/billing/PlanPageAccountMenu";
 import { PostSignupOnboarding } from "@/client/features/onboarding/PostSignupOnboarding";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
@@ -20,7 +25,7 @@ const clampStep = (step: number) =>
   Math.min(Math.max(0, Math.trunc(step)), ONBOARDING_LAST_STEP);
 
 export const Route = createFileRoute("/_authenticated/onboarding/")({
-  head: () => pageHead("Get started"),
+  head: () => pageHead("Primeros pasos"),
   // The app renders inside ClientOnly, and this guard reads account-scoped data
   // through a module-scoped query client. Keep it out of server requests so one
   // worker isolate cannot reuse another account's cached onboarding state.
@@ -45,7 +50,13 @@ export const Route = createFileRoute("/_authenticated/onboarding/")({
   // Send users who already finished onboarding home before rendering. Running
   // this in beforeLoad (not a component effect) means it can't race with the
   // navigation we trigger after the final step.
+  //
+  // NES: ONBOARDING_ENABLED=false also 404s this route directly, not only the
+  // auto-redirect into it. See docs/nes/marca.md.
   beforeLoad: async () => {
+    if (import.meta.env.ONBOARDING_ENABLED === "false") {
+      throw notFound();
+    }
     const data = await queryClient.ensureQueryData(
       onboardingAnswersQueryOptions(),
     );

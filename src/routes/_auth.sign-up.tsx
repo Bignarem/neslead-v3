@@ -25,6 +25,7 @@ import { getFormError } from "@/client/lib/forms";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient } from "@/lib/auth-client";
 import {
+  getPostSignupRedirect,
   getSignInSearch,
   getVerifyEmailSearch,
   toAuthCallbackURL,
@@ -41,17 +42,17 @@ const UTM_PARAMS = [
 
 const signUpSchema = z
   .object({
-    email: z.string().trim().email("Enter a valid email address."),
+    email: z.string().trim().email("Ingresa un correo electrónico válido."),
     password: passwordSchema,
     confirmPassword: z.string(),
   })
   .refine((value) => value.password === value.confirmPassword, {
-    message: "Passwords do not match.",
+    message: "Las contraseñas no coinciden.",
     path: ["confirmPassword"],
   });
 
 export const Route = createFileRoute("/_auth/sign-up")({
-  head: () => pageHead("Sign up"),
+  head: () => pageHead("Crear cuenta"),
   validateSearch: authRedirectSearchSchema.extend({
     // A site checked with the marketing site's free tool; onboarding
     // prefills it, and the website step validates it on save.
@@ -81,12 +82,14 @@ function SignUpPage() {
     const value = search[name];
     if (value) onboardingSearch.set(name, value);
   }
+  const signupLanding = getPostSignupRedirect(
+    redirectTo,
+    import.meta.env.ONBOARDING_ENABLED,
+  );
   const postSignupRedirect =
-    redirectTo !== "/"
-      ? redirectTo
-      : onboardingSearch.size > 0
-        ? `/onboarding?${onboardingSearch.toString()}`
-        : "/onboarding";
+    signupLanding === "/onboarding" && onboardingSearch.size > 0
+      ? `/onboarding?${onboardingSearch.toString()}`
+      : signupLanding;
   const [showEmailForm, setShowEmailForm] = useState(search.method === "email");
   const google = useSocialAuth("google", { redirectTo, postSignupRedirect });
   const chatGpt = useSocialAuth("chatgpt", { redirectTo, postSignupRedirect });
@@ -154,7 +157,7 @@ function SignUpPage() {
           );
         }
         const result = await authClient.signUp.email({
-          name: email.split("@")[0] || "OpenSEO User",
+          name: email.split("@")[0] || "Usuario neslead",
           email,
           password: value.password,
           callbackURL: verificationCallbackURL.toString(),
@@ -172,7 +175,7 @@ function SignUpPage() {
           if (isTurnstileEnabled) captcha.reset();
           formApi.setErrorMap({
             onSubmit: {
-              form: result.error.message || "Unable to create account.",
+              form: result.error.message || "No se pudo crear la cuenta.",
               fields: {},
             },
           });
@@ -196,7 +199,7 @@ function SignUpPage() {
               onSubmit: {
                 form:
                   signedIn.error.message ||
-                  "Account created. Sign in to continue.",
+                  "Cuenta creada. Inicia sesión para continuar.",
                 fields: {},
               },
             });
@@ -212,7 +215,7 @@ function SignUpPage() {
         if (isTurnstileEnabled) captcha.reset();
         formApi.setErrorMap({
           onSubmit: {
-            form: "Unable to create account right now. Please try again.",
+            form: "No se pudo crear la cuenta en este momento. Intenta de nuevo.",
             fields: {},
           },
         });
@@ -224,8 +227,8 @@ function SignUpPage() {
     if (signUpStatus.isPending) return <PageLoading />;
     return (
       <AuthPageCard
-        title="Registration is closed"
-        helperText="Ask an administrator for an invitation."
+        title="El registro está cerrado"
+        helperText="Pide una invitación a un administrador."
         footer={
           <p className="text-sm">
             <Link
@@ -233,7 +236,7 @@ function SignUpPage() {
               search={getSignInSearch(redirectTo)}
               className="text-muted-foreground hover:text-foreground transition-colors"
             >
-              Back to sign in
+              Volver a iniciar sesión
             </Link>
           </p>
         }
@@ -245,25 +248,27 @@ function SignUpPage() {
 
   return (
     <AuthPageCard
-      title={firstAccount ? "Create the admin account" : "Create your account"}
+      title={
+        firstAccount ? "Crea la cuenta de administrador" : "Crea tu cuenta"
+      }
       helperText={
         firstAccount
-          ? "This installation has no accounts yet. The first one becomes the administrator."
+          ? "Esta instalación todavía no tiene cuentas. La primera será la del administrador."
           : invited
-            ? "Use the email address that received the invitation."
+            ? "Usa el correo que recibió la invitación."
             : undefined
       }
       footer={
         standalone ? (
           firstAccount ? null : (
             <p className="text-sm text-foreground/50">
-              Already have an account?{" "}
+              ¿Ya tienes cuenta?{" "}
               <Link
                 to="/sign-in"
                 search={getSignInSearch(redirectTo)}
                 className="text-foreground underline underline-offset-2 hover:text-foreground/80 transition-colors"
               >
-                Sign in
+                Iniciar sesión
               </Link>
             </p>
           )
@@ -277,18 +282,18 @@ function SignUpPage() {
                 google.clearError();
               }}
             >
-              Back to signup
+              Volver al registro
             </button>
           ) : (
             <div className="space-y-4">
               <p className="text-sm text-foreground/50">
-                Already have an account?{" "}
+                ¿Ya tienes cuenta?{" "}
                 <Link
                   to="/sign-in"
                   search={getSignInSearch(redirectTo)}
                   className="text-foreground underline underline-offset-2 hover:text-foreground/80 transition-colors"
                 >
-                  Sign in
+                  Iniciar sesión
                 </Link>
               </p>
             </div>
@@ -299,7 +304,7 @@ function SignUpPage() {
       {!emailFormVisible ? (
         <>
           <AuthMethodChooser
-            googleLabel="Continue with Google"
+            googleLabel="Continuar con Google"
             disabled={!isHostedMode}
             google={google}
             chatGpt={chatGptEnabled ? chatGpt : undefined}
@@ -309,9 +314,7 @@ function SignUpPage() {
               chatGpt.clearError();
             }}
           />
-          {isHostedMode ? (
-            <TermsAgreementNotice action="By continuing" />
-          ) : null}
+          {isHostedMode ? <TermsAgreementNotice action="Al continuar" /> : null}
           {(google.error ?? chatGpt.error) ? (
             <p className="text-sm text-destructive">
               {google.error ?? chatGpt.error}
@@ -324,11 +327,11 @@ function SignUpPage() {
             <form.AppField name="email">
               {(field) => (
                 <field.TextField
-                  label="Email address"
+                  label="Correo electrónico"
                   hideLabel
                   className={authInputClassName}
                   type="email"
-                  placeholder="Email address..."
+                  placeholder="Correo electrónico..."
                   autoComplete="email"
                   required
                 />
@@ -337,11 +340,11 @@ function SignUpPage() {
             <form.AppField name="password">
               {(field) => (
                 <field.TextField
-                  label="Password"
+                  label="Contraseña"
                   hideLabel
                   className={authInputClassName}
                   type="password"
-                  placeholder="Password..."
+                  placeholder="Contraseña..."
                   autoComplete="new-password"
                   required
                 />
@@ -350,11 +353,11 @@ function SignUpPage() {
             <form.AppField name="confirmPassword">
               {(field) => (
                 <field.TextField
-                  label="Confirm password"
+                  label="Confirmar contraseña"
                   hideLabel
                   className={authInputClassName}
                   type="password"
-                  placeholder="Confirm password..."
+                  placeholder="Confirmar contraseña..."
                   autoComplete="new-password"
                   required
                 />
@@ -388,10 +391,10 @@ function SignUpPage() {
                       pending={isSubmitting}
                       disabled={isTurnstileEnabled && !captcha.hasToken}
                     >
-                      {isSubmitting ? "Creating account..." : "Create account"}
+                      {isSubmitting ? "Creando cuenta..." : "Crear cuenta"}
                     </Button>
                     {isHostedMode ? (
-                      <TermsAgreementNotice action="By creating an account" />
+                      <TermsAgreementNotice action="Al crear una cuenta" />
                     ) : null}
                   </>
                 );
