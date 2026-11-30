@@ -1,9 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { AlertTriangle, ExternalLink, Info } from "lucide-react";
+import { AlertTriangle, Info } from "lucide-react";
 import { AppBanner } from "@/client/layout/AppBanner";
-import { dataforseoHelpLinkOptions } from "@/client/navigation/items";
-import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
 import { Button } from "@/client/components/ui/button";
 import {
   Dialog,
@@ -22,39 +20,28 @@ function SeoApiStatusBanners({
   seoApiKeyStatusError: boolean;
 }) {
   const icon = <AlertTriangle className="size-4 shrink-0" />;
-  const helpLink = (
-    <Link
-      {...dataforseoHelpLinkOptions}
-      className="font-medium text-primary underline-offset-4 hover:underline"
-    >
-      help page
-    </Link>
-  );
+  const linkClass =
+    "font-medium text-primary underline-offset-4 hover:underline";
   return (
     <>
       {shouldShowSeoApiWarning ? (
         <AppBanner variant="warning" icon={icon}>
-          {isEveryAppClientAuthMode() ? (
-            <>
-              DataForSEO isn&apos;t set up on your Every App gateway yet. An
-              owner or admin sets it with{" "}
-              <code>pnpm everyapp secret set DATAFORSEO_API_KEY</code>, or{" "}
-              <code>TREG_API_TOKEN</code> to use treg instead. Steps on the{" "}
-              {helpLink}.
-            </>
-          ) : (
-            <>
-              Setup needed: add your DataForSEO API key to use OpenSEO features.
-              See the quick steps on the {helpLink}.
-            </>
-          )}
+          Falta completar la configuración de la cuenta.{" "}
+          <Link to="/support" className={linkClass}>
+            Escríbenos
+          </Link>{" "}
+          y lo resolvemos.
         </AppBanner>
       ) : null}
 
       {seoApiKeyStatusError ? (
         <AppBanner variant="info" icon={icon}>
-          We could not verify your DataForSEO setup. If features are not
-          working, check the setup steps on the {helpLink}.
+          No pudimos comprobar la configuración de la cuenta. Si algo no
+          funciona,{" "}
+          <Link to="/support" className={linkClass}>
+            escríbenos
+          </Link>
+          .
         </AppBanner>
       ) : null}
     </>
@@ -102,7 +89,6 @@ function LegacyDockerBanner() {
 }
 
 function MissingSeoSetupModal({ onClose }: { onClose: () => void }) {
-  const everyApp = isEveryAppClientAuthMode();
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-lg">
@@ -112,34 +98,22 @@ function MissingSeoSetupModal({ onClose }: { onClose: () => void }) {
           </div>
           <div className="space-y-2">
             <DialogTitle>
-              {everyApp
-                ? "DataForSEO isn't set up yet"
-                : "One quick setup step"}
+              Falta completar la configuración de la cuenta
             </DialogTitle>
             <DialogDescription>
-              {everyApp ? (
-                <>
-                  An owner or admin sets it on your Every App gateway with{" "}
-                  <code>pnpm everyapp secret set DATAFORSEO_API_KEY</code>, or{" "}
-                  <code>TREG_API_TOKEN</code> to use treg instead.
-                </>
-              ) : (
-                "Add your DataForSEO API key to start using OpenSEO."
-              )}
+              Escríbenos y lo resolvemos lo antes posible.
             </DialogDescription>
           </div>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
-            Dismiss
-          </Button>
           <Button
+            variant="ghost"
             nativeButton={false}
-            render={<Link {...dataforseoHelpLinkOptions} onClick={onClose} />}
+            render={<Link to="/support" onClick={onClose} />}
           >
-            Open setup guide
-            <ExternalLink className="size-4" />
+            Ir a soporte
           </Button>
+          <Button onClick={onClose}>Entendido</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

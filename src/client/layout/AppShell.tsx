@@ -12,7 +12,6 @@ import { Sidebar } from "@/client/components/Sidebar";
 import { BILLING_ROUTE } from "@/shared/billing";
 import { getSeoApiKeyStatus } from "@/serverFunctions/config";
 import { getLastProjectId } from "@/client/lib/active-project";
-import { dataforseoHelpLinkOptions } from "@/client/navigation/items";
 import {
   SidebarInset,
   SidebarProvider,
@@ -63,11 +62,10 @@ export function AuthenticatedAppLayout({
   // (a first visit to a page without a project in the URL).
   const sidebarProjectPending =
     sidebarProjectId === null && projectsQuery.isPending;
-  // The setup guide is where the modal and banners send the user, so it shows
+  // Support is where the modal and banners send the user, so it shows
   // neither: a banner there would link to the page the user is already on.
   const shouldCheckSeoApiKeyStatus =
-    location.pathname !== BILLING_ROUTE &&
-    location.pathname !== dataforseoHelpLinkOptions.to;
+    location.pathname !== BILLING_ROUTE && location.pathname !== "/support";
   const seoApiKeyStatusQuery = useQuery({
     queryKey: ["seoApiKeyStatus"],
     queryFn: () => getSeoApiKeyStatus(),
@@ -144,7 +142,7 @@ function MobileTopBar() {
     <div className="flex shrink-0 items-center gap-1 border-b border-border bg-card px-2 py-1.5 md:hidden">
       <SidebarTrigger aria-label="Toggle sidebar" />
       <Link to="/" className="ml-1 font-semibold text-foreground">
-        OpenSEO
+        neslead
       </Link>
     </div>
   );

@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LeadsPage } from "@/client/features/leads/LeadsPage";
+import { pageHead } from "@/client/lib/pageHead";
 
-export const Route = createFileRoute("/_project/p/$projectId/leads")({
+export const Route = createFileRoute("/_app/p/$projectId/leads")({
+  head: () => pageHead("Leads"),
   component: LeadsRoute,
 });
 

@@ -6,12 +6,14 @@ import {
   ClipboardCheck,
   FileText,
   Globe,
+  Home,
   LayoutDashboard,
   Link2,
   MapPin,
   MessageSquare,
   Search,
   TrendingUp,
+  Users,
 } from "lucide-react";
 import { linkOptions } from "@tanstack/react-router";
 import { GoogleGlyphMuted } from "@/client/features/gsc/GoogleGlyph";
@@ -19,11 +21,21 @@ import { GoogleGlyphMuted } from "@/client/features/gsc/GoogleGlyph";
 const projectNavItems = [
   {
     to: "/p/$projectId" as const,
-    label: "Dashboard",
-    icon: LayoutDashboard,
+    label: "Inicio",
+    icon: Home,
     // Without exact matching, the index path is a prefix of every project
-    // route and the Dashboard item would render active everywhere.
+    // route and the Inicio item would render active everywhere.
     activeOptions: { exact: true, includeSearch: false },
+  },
+  {
+    to: "/p/$projectId/leads" as const,
+    label: "Leads",
+    icon: Users,
+  },
+  {
+    to: "/p/$projectId/seo" as const,
+    label: "Panel de SEO",
+    icon: LayoutDashboard,
   },
   {
     to: "/p/$projectId/keywords" as const,
@@ -101,11 +113,15 @@ const aiNavItem = linkOptions({
   icon: Bot,
 });
 
+// Empty when AI_AGENT_ENABLED=false — Sidebar drops groups with no items.
+const aiNavItems =
+  import.meta.env.AI_AGENT_ENABLED === "false" ? [] : [aiNavItem];
+
 // Shown only when no project is selected; with a project, Agent setup lives in
 // the "AI Tools" group below.
 export const connectNavGroup = {
   label: "AI Tools",
-  items: [aiNavItem],
+  items: aiNavItems,
 };
 
 function getProjectNavItems(projectId: string) {
@@ -128,7 +144,11 @@ export function getProjectNavGroups(projectId: string) {
   return [
     {
       label: "Overview",
-      items: [byPath("/p/$projectId")],
+      items: [
+        byPath("/p/$projectId"),
+        byPath("/p/$projectId/leads"),
+        byPath("/p/$projectId/seo"),
+      ],
     },
     {
       label: "Research",
@@ -161,12 +181,8 @@ export function getProjectNavGroups(projectId: string) {
       items: [
         byPath("/p/$projectId/reports"),
         byPath("/p/$projectId/context"),
-        aiNavItem,
+        ...aiNavItems,
       ],
     },
   ];
 }
-
-export const dataforseoHelpLinkOptions = linkOptions({
-  to: "/help/dataforseo-api-key",
-});

@@ -119,7 +119,9 @@ export function DashboardPage({
         {/* The agent cards are separate from the checklist's agent step:
             skipping the step leaves the cards, and dismissing the cards leaves
             the step. */}
-        {usesBetterAuthClient() && !activation.mcp.cardDismissed ? (
+        {import.meta.env.AI_AGENT_ENABLED !== "false" &&
+        usesBetterAuthClient() &&
+        !activation.mcp.cardDismissed ? (
           !agentConnected ? (
             <DashboardAgentCard projectId={projectId} />
           ) : agentNeverUsed ? (
@@ -150,11 +152,13 @@ export function DashboardPage({
           />
         ) : null}
 
-        <DashboardOnboarding
-          key={projectId}
-          projectId={projectId}
-          activation={activation}
-        />
+        {import.meta.env.ONBOARDING_ENABLED !== "false" ? (
+          <DashboardOnboarding
+            key={projectId}
+            projectId={projectId}
+            activation={activation}
+          />
+        ) : null}
 
         <Tabs
           value={tab}

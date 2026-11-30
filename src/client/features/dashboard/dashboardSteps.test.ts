@@ -47,6 +47,19 @@ describe("dashboard checklist", () => {
     ).toContain("skills");
   });
 
+  it("drops the mcp and skills steps when AI_AGENT_ENABLED is false", () => {
+    const connected = {
+      ...fresh,
+      mcp: { ...fresh.mcp, authorizedAt: "2026-09-05" },
+    };
+    const ids = getVisibleSteps(connected, true, "false").map(
+      (step) => step.id,
+    );
+    expect(ids).not.toContain("mcp");
+    expect(ids).not.toContain("skills");
+    expect(ids).toContain("competitor");
+  });
+
   it("recognizes setup completed elsewhere even after skipping it", () => {
     const complete: DashboardActivation = {
       ...fresh,

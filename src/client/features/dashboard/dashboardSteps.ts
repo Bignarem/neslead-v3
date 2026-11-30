@@ -76,11 +76,16 @@ export function isAgentConnected(activation: DashboardActivation) {
   );
 }
 
+// "mcp" and "skills" drop out entirely when AI_AGENT_ENABLED=false — their
+// copy names the agent feature, so they must never be reachable.
 export function getVisibleSteps(
   activation: DashboardActivation,
   includeTeam: boolean,
+  aiAgentEnabled: string | undefined = import.meta.env.AI_AGENT_ENABLED,
 ) {
   return setupSteps.filter((step) => {
+    const agentStep = step.id === "mcp" || step.id === "skills";
+    if (aiAgentEnabled === "false" && agentStep) return false;
     if (step.id === "team") return includeTeam;
     if (step.id === "skills") return isAgentConnected(activation);
     return true;

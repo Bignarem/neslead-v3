@@ -27,6 +27,9 @@ function PersonalSettings() {
   // API keys need Better Auth accounts (hosted or the standalone Docker
   // edition); the analytics choices only exist on hosted.
   const hasAccounts = usesBetterAuthClient();
+  // Agent connections and API keys only serve MCP clients — pointless noise
+  // while the agent feature is off. Same flag ai.tsx and sam.tsx gate on.
+  const aiAgentEnabled = import.meta.env.AI_AGENT_ENABLED !== "false";
   return (
     <div className="space-y-10">
       <section className="space-y-3">
@@ -40,9 +43,9 @@ function PersonalSettings() {
 
       {isEveryAppClientAuthMode() ? <EveryAppSettings /> : null}
 
-      {isHosted ? <McpConnectionsSettings /> : null}
+      {isHosted && aiAgentEnabled ? <McpConnectionsSettings /> : null}
 
-      {hasAccounts ? <ApiKeySettings /> : null}
+      {hasAccounts && aiAgentEnabled ? <ApiKeySettings /> : null}
 
       {isHosted || isEveryAppClientAuthMode() ? null : (
         <MoveToEveryAppSettings />

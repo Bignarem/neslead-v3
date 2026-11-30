@@ -134,15 +134,18 @@ export function Sidebar({
   // the sidebar has its full shape from the first paint instead of growing
   // once projects load. The placeholder rows never render these links.
   const navPlaceholder = projectId === null && projectPending;
-  const navGroups =
+  // Drop groups left with no items — e.g. "AI Tools" when AI_AGENT_ENABLED=false.
+  const navGroups = (
     projectId !== null || navPlaceholder
       ? getProjectNavGroups(projectId ?? "")
-      : [connectNavGroup];
+      : [connectNavGroup]
+  ).filter((group) => group.items.length > 0);
   const { pathname } = useLocation();
   const { setOpenMobile } = useSidebar();
   // SAM is hidden from navigation: the chat route is only reachable by URL,
   // and while it is open its chat list takes the nav's place.
-  const onSamRoute = pathname.includes("/sam");
+  const onSamRoute =
+    import.meta.env.AI_AGENT_ENABLED !== "false" && pathname.includes("/sam");
 
   return (
     <UiSidebar variant="inset" collapsible="offcanvas" className="md:!p-0">
@@ -155,7 +158,7 @@ export function Sidebar({
           onClick={() => setOpenMobile(false)}
           className="px-1 pb-2 text-base font-semibold text-sidebar-foreground"
         >
-          OpenSEO
+          neslead
         </Link>
         <ProjectSwitcher
           activeProjectId={projectId}
@@ -280,7 +283,7 @@ function AccountFooter({ ready }: { ready: boolean }) {
       <SidebarMenu>
         <SidebarNavLink
           icon={CircleHelp}
-          label="Help & Community"
+          label="Soporte"
           linkProps={{ to: "/support" }}
         />
         {everyApp ? (

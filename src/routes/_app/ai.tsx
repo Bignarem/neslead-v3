@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { everyAppAccountQueryOptions } from "@/client/features/every-app/everyAppAccountQueries";
 import { z } from "zod";
@@ -72,6 +72,11 @@ const aiSearchSchema = z.object({
 });
 
 export const Route = createFileRoute("/_app/ai")({
+  beforeLoad: () => {
+    if (import.meta.env.AI_AGENT_ENABLED === "false") {
+      throw notFound();
+    }
+  },
   head: () => pageHead("Agent setup"),
   validateSearch: aiSearchSchema,
   component: AiPage,
