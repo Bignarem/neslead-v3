@@ -417,6 +417,22 @@ describe("AI visibility queued posts", () => {
     );
   });
 
+  it("posts without a hold in hosted mode when BILLING_PROVIDER=none", async () => {
+    setupHostedMode();
+    getOptionalEnvValueMock.mockResolvedValue("none");
+    vi.mocked(postAiTrackingTasks).mockResolvedValue({
+      data: [{ tag: "a", taskId: "task-a", costUsd: 0.0011 }],
+      billing: { costUsd: 0.0011, path: ["task_post"] },
+    });
+
+    const client = createDataforseoClient(billingCustomer);
+    const { hold } = await client.aiSearch.trackingTaskPost(input);
+
+    expect(hold).toBeNull();
+    expect(getOrCreateMock).not.toHaveBeenCalled();
+    expect(checkMock).not.toHaveBeenCalled();
+  });
+
   it("releases the hold when the post fails", async () => {
     setupHostedMode();
     mockMonthlyBalance(5000);

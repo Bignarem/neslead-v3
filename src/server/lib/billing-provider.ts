@@ -1,4 +1,7 @@
-import { getOptionalEnvValue } from "@/server/lib/runtime-env";
+import {
+  getOptionalEnvValue,
+  isHostedServerAuthMode,
+} from "@/server/lib/runtime-env";
 
 export type BillingProvider = "none" | "autumn";
 
@@ -11,5 +14,15 @@ export async function getBillingProvider(): Promise<BillingProvider> {
   if (raw === "autumn") return "autumn";
   throw new Error(
     `Unsupported BILLING_PROVIDER "${raw}". Expected "none" or "autumn".`,
+  );
+}
+
+// El cobro está activo solo en hosted con Autumn. Los gates de upstream usan
+// este predicado donde preguntaban isHostedServerAuthMode() para cobrar: con
+// "none", hosted se comporta como self-host (todo se permite, nada se mide).
+export async function isBillingActive(): Promise<boolean> {
+  return (
+    (await isHostedServerAuthMode()) &&
+    (await getBillingProvider()) === "autumn"
   );
 }

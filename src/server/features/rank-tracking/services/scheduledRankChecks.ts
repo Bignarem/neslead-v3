@@ -1,7 +1,7 @@
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import { beginRankCheckRun } from "@/server/features/rank-tracking/services/rankCheckRunGuards";
 import { customerHasPaidPlan } from "@/server/billing/subscription";
-import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
+import { isBillingActive } from "@/server/lib/billing-provider";
 import { FeatureFlag, isFeatureFlagOn } from "@/server/lib/featureFlags";
 import {
   computeNextCheckAt,
@@ -66,7 +66,7 @@ export async function runScheduledRankChecks(env: Env) {
   const nowIso = now.toISOString();
   const dueConfigs =
     await RankTrackingRepository.getDueConfigsWithOrganization(nowIso);
-  const isHosted = await isHostedServerAuthMode();
+  const isHosted = await isBillingActive();
   const keywordCounts = await RankTrackingRepository.getKeywordCountsForConfigs(
     dueConfigs.map((config) => config.id),
   );

@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   kvGet: vi.fn(),
   kvPut: vi.fn(),
   isHosted: vi.fn(),
+  billingProvider: vi.fn(),
 }));
 
 vi.mock("cloudflare:workers", () => ({
@@ -25,6 +26,7 @@ vi.mock("@/server/billing/autumn", () => ({
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: mocks.isHosted,
+  getOptionalEnvValue: mocks.billingProvider,
   isEveryAppServerAuthMode: async () => false,
 }));
 vi.mock("@/server/lib/posthog", () => ({ captureServerEvent: vi.fn() }));
@@ -33,6 +35,7 @@ const context = makeToolContext();
 
 beforeEach(() => {
   mocks.isHosted.mockResolvedValue(true);
+  mocks.billingProvider.mockResolvedValue("autumn");
   mocks.kvGet.mockResolvedValue(null);
   mocks.kvPut.mockResolvedValue(undefined);
   mocks.getOrCreate.mockResolvedValue({ id: context.auth.organizationId });
@@ -145,5 +148,17 @@ describe("whoami", () => {
     });
     expect(mocks.getOrCreate).not.toHaveBeenCalled();
     expect(mocks.check).not.toHaveBeenCalled();
+  });
+
+  it("avoids Autumn in hosted mode when BILLING_PROVIDER=none", async () => {
+    mocks.billingProvider.mockResolvedValue("none");
+
+    const result = await whoamiTool.handler({}, context);
+
+    expect(result.structuredContent).toMatchObject({
+      mode: "hosted",
+      creditsRemaining: null,
+    });
+    expect(mocks.getOrCreate).not.toHaveBeenCalled();
   });
 });

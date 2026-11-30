@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
+  checkUsageCreditsDepleted,
+  hosted,
+  billingProvider,
   getTracker,
   listCompetitors,
   listResearchKeywords,
@@ -9,6 +12,9 @@ const {
   prepareWebsiteTracking,
   startWebsiteTrackingRun,
 } = vi.hoisted(() => ({
+  checkUsageCreditsDepleted: vi.fn(),
+  hosted: vi.fn(async () => false),
+  billingProvider: vi.fn(async () => "autumn"),
   getTracker: vi.fn(),
   listCompetitors: vi.fn(),
   listResearchKeywords: vi.fn(),
@@ -24,10 +30,11 @@ vi.mock("cloudflare:workers", () => ({
 
 vi.mock("@/db/runBatch", () => ({ runBatch: vi.fn() }));
 vi.mock("@/server/billing/subscription", () => ({
-  checkUsageCreditsDepleted: vi.fn(),
+  checkUsageCreditsDepleted,
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
-  isHostedServerAuthMode: async () => false,
+  isHostedServerAuthMode: hosted,
+  getOptionalEnvValue: billingProvider,
 }));
 vi.mock("../repositories/aiVisibilityConfigurationRepository", () => ({
   writeConfiguration: vi.fn(),
@@ -197,6 +204,11 @@ describe("getAiResearchSetup", () => {
 });
 
 describe("startAiResearchSetup", () => {
+  beforeEach(() => {
+    hosted.mockResolvedValue(false);
+    billingProvider.mockResolvedValue("autumn");
+  });
+
   it("does not start a second paid run while one is running, such as after a reload", async () => {
     listResearchKeywords.mockResolvedValue([]);
     listCompetitors.mockResolvedValue([]);
@@ -230,5 +242,19 @@ describe("startAiResearchSetup", () => {
         customer: { ...customer, projectId: "project" },
       },
     });
+  });
+
+  it("starts a hosted setup without the credit check when BILLING_PROVIDER=none", async () => {
+    hosted.mockResolvedValue(true);
+    billingProvider.mockResolvedValue("none");
+    checkUsageCreditsDepleted.mockResolvedValue({ depleted: true });
+    listResearchKeywords.mockResolvedValue([]);
+    listCompetitors.mockResolvedValue([]);
+    workflow.get.mockRejectedValue(new Error("not found"));
+
+    await startAiResearchSetup({ projectId: "project" }, customer);
+
+    expect(checkUsageCreditsDepleted).not.toHaveBeenCalled();
+    expect(workflow.create).toHaveBeenCalled();
   });
 });

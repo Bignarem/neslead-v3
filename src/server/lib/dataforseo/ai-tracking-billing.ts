@@ -10,7 +10,7 @@ import {
   type PostedAiTrackingTask,
 } from "@/server/lib/dataforseo/ai-tracking";
 import { dataforseoPricing } from "@/server/lib/dataforseo/pricing";
-import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
+import { isBillingActive } from "@/server/lib/billing-provider";
 import { creditsForProviderUsd } from "@/shared/billing";
 
 // Queued AI visibility answers are billed on arrival. DataForSEO charges at
@@ -35,7 +35,7 @@ export async function postAiTrackingTasksOnHold(
   customer: BillingCustomerContext,
   input: Parameters<typeof postAiTrackingTasks>[0],
 ): Promise<{ tasks: PostedAiTrackingTask[]; hold: AiTrackingHold | null }> {
-  if (!(await isHostedServerAuthMode())) {
+  if (!(await isBillingActive())) {
     return { tasks: (await postAiTrackingTasks(input)).data, hold: null };
   }
   const billingCustomer = await getOrCreateOrganizationCustomer(customer);

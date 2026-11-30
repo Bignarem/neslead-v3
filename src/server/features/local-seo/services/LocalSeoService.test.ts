@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- one spec covers the local SEO service end to end on SQLite */
 import { readFileSync } from "node:fs";
 import type { Client, InValue } from "@libsql/client";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
@@ -31,6 +32,7 @@ const mocks = vi.hoisted(() => ({
   workflowStatus: vi.fn(),
   search: vi.fn(),
   hosted: vi.fn(),
+  billingProvider: vi.fn(),
   credits: vi.fn(),
 }));
 
@@ -71,6 +73,7 @@ vi.mock("@/server/lib/dataforseo", () => ({
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: mocks.hosted,
+  getOptionalEnvValue: mocks.billingProvider,
 }));
 vi.mock("@/server/billing/subscription", () => ({
   getOrCreateOrganizationCustomer: async (customer: {
@@ -111,6 +114,7 @@ beforeEach(async () => {
     searches.map(() => ({ status: "fulfilled", value: [] })),
   );
   mocks.hosted.mockResolvedValue(false);
+  mocks.billingProvider.mockResolvedValue("autumn");
   mocks.credits.mockResolvedValue({ monthlyRemaining: 0, topupRemaining: 0 });
   await client.executeMultiple(
     "DELETE FROM projects; INSERT INTO projects VALUES ('project-a', 'org-a', NULL), ('project-b', 'org-b', NULL);",
@@ -398,6 +402,15 @@ describe("saved local SEO scans", () => {
       "INSUFFICIENT_CREDITS",
     );
     expect(mocks.createWorkflow).not.toHaveBeenCalled();
+  });
+
+  it("queues a hosted scan without reading credits when BILLING_PROVIDER=none", async () => {
+    const { input } = await trackerAndInput();
+    mocks.hosted.mockResolvedValue(true);
+    mocks.billingProvider.mockResolvedValue("none");
+    await LocalSeoService.startCheck(input, customer);
+    expect(mocks.credits).not.toHaveBeenCalled();
+    expect(mocks.createWorkflow).toHaveBeenCalled();
   });
 
   it("keeps a running check when its workflow lookup fails", async () => {

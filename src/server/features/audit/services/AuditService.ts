@@ -33,7 +33,7 @@ import {
 } from "@/server/lib/audit/types";
 import { normalizeAndValidateStartUrl } from "@/server/lib/audit/url-policy";
 import { reconcileRunningAudit } from "@/server/features/audit/services/auditReconciler";
-import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
+import { isBillingActive } from "@/server/lib/billing-provider";
 import { startWorkflow } from "@/server/lib/startWorkflow";
 import { findExcludingPath } from "@/shared/audit-exclude-paths";
 
@@ -41,7 +41,7 @@ import { findExcludingPath } from "@/shared/audit-exclude-paths";
 async function resolveAuditLimitTier(
   customer: BillingCustomerContext,
 ): Promise<AuditLimitTier> {
-  if (!(await isHostedServerAuthMode())) return "self_hosted";
+  if (!(await isBillingActive())) return "self_hosted";
   await getOrCreateOrganizationCustomer(customer);
   return (await customerHasPaidPlan(customer.organizationId)) ? "paid" : "free";
 }

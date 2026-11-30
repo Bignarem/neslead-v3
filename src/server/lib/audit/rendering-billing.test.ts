@@ -3,6 +3,7 @@ import type { finalizeHold, holdCredits } from "@/server/billing/subscription";
 
 const mocks = vi.hoisted(() => ({
   isHosted: vi.fn(),
+  getEnv: vi.fn(),
   getUsageCreditsRemaining: vi.fn(),
   holdCredits: vi.fn<typeof holdCredits>(),
   finalizeHold: vi.fn<typeof finalizeHold>(),
@@ -10,6 +11,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: mocks.isHosted,
+  getOptionalEnvValue: mocks.getEnv,
 }));
 vi.mock("@/server/billing/subscription", () => ({
   getOrCreateOrganizationCustomer: vi.fn().mockResolvedValue({ id: "org" }),
@@ -51,6 +53,7 @@ const topupLock = {
 
 beforeEach(() => {
   mocks.isHosted.mockResolvedValue(true);
+  mocks.getEnv.mockResolvedValue("autumn");
   mocks.getUsageCreditsRemaining.mockResolvedValue({
     monthlyRemaining: 100,
     topupRemaining: 1_000,
@@ -75,6 +78,13 @@ describe("rendering credit lock", () => {
   it("leaves self-hosted rendering unmetered", async () => {
     mocks.isHosted.mockResolvedValue(false);
     expect(await lockFor100Pages()).toEqual([]);
+    expect(mocks.holdCredits).not.toHaveBeenCalled();
+  });
+
+  it("leaves hosted rendering unmetered when BILLING_PROVIDER=none", async () => {
+    mocks.getEnv.mockResolvedValue("none");
+    expect(await lockFor100Pages()).toEqual([]);
+    expect(mocks.getUsageCreditsRemaining).not.toHaveBeenCalled();
     expect(mocks.holdCredits).not.toHaveBeenCalled();
   });
 

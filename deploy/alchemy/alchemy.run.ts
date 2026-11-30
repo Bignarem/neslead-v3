@@ -432,6 +432,9 @@ const dataEnv = {
   RESEND_API_KEY: optionalSecret("RESEND_API_KEY"),
   RESEND_FROM: optionalVar("RESEND_FROM"),
   INVITE_ONLY_SIGNUP: optionalVar("INVITE_ONLY_SIGNUP"),
+  // src/server/lib/billing-provider.ts: "none" (default) runs hosted without
+  // Autumn; "autumn" keeps upstream's metering.
+  BILLING_PROVIDER: optionalVar("BILLING_PROVIDER"),
 };
 
 const requireDataForSeoCredentials = (prod: boolean) =>
@@ -598,6 +601,9 @@ export default Alchemy.Stack(
         DATAFORSEO_API_KEY: dataEnv.DATAFORSEO_API_KEY,
         TREG_API_TOKEN: dataEnv.TREG_API_TOKEN,
         AUTUMN_SECRET_KEY: dataEnv.AUTUMN_SECRET_KEY,
+        // The audit worker meters too; without this it would never charge
+        // under BILLING_PROVIDER=autumn.
+        BILLING_PROVIDER: dataEnv.BILLING_PROVIDER,
         POSTHOG_PUBLIC_KEY: dataEnv.POSTHOG_PUBLIC_KEY,
         POSTHOG_HOST: dataEnv.POSTHOG_HOST,
         AUTH_MODE: authMode,

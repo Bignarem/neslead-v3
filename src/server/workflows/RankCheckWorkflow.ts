@@ -28,7 +28,7 @@ import {
   RANK_CHECK_DELAYED_ERROR,
   rankCheckCostApprovalError,
 } from "@/shared/rank-tracking";
-import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
+import { isBillingActive } from "@/server/lib/billing-provider";
 import { isErrorCode } from "@/shared/error-codes";
 
 // These steps cost nothing and are safe to repeat: they touch our own rows,
@@ -105,7 +105,7 @@ async function prepareRankCheckKeywords(input: {
   // The estimate is the worst case, so it covers every read.
   // A timed-out Autumn read throws here instead of reading as 0 credits, so
   // the step retries it rather than refusing a customer who has credits.
-  if (await isHostedServerAuthMode()) {
+  if (await isBillingActive()) {
     const credits = await getUsageCreditsRemaining(
       input.billingCustomer.organizationId,
     );

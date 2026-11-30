@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type * as runtimeEnv from "@/server/lib/runtime-env";
 import type { createDataforseoClient } from "@/server/lib/dataforseo";
@@ -49,7 +49,12 @@ const projectId = "project_1";
 const context = makeToolContext();
 const input = z.object(explorePromptTool.config.inputSchema);
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 beforeEach(() => {
+  vi.stubEnv("BILLING_PROVIDER", "autumn");
   mocks.authorize.mockResolvedValue({ id: projectId, domain: "example.com" });
   mocks.hosted.mockResolvedValue(true);
   mocks.paid.mockResolvedValue(true);
@@ -169,5 +174,16 @@ describe("explore_prompt", () => {
       ),
     ).rejects.toMatchObject({ code: "PAYMENT_REQUIRED" });
     expect(mocks.client).not.toHaveBeenCalled();
+  });
+
+  it("skips the paid-plan gate in hosted mode when BILLING_PROVIDER=none", async () => {
+    vi.stubEnv("BILLING_PROVIDER", "none");
+    mocks.paid.mockResolvedValue(false);
+    await explorePromptTool.handler(
+      input.parse({ projectId, prompt: "Which tool?" }),
+      context,
+    );
+    expect(mocks.paid).not.toHaveBeenCalled();
+    expect(mocks.response).toHaveBeenCalled();
   });
 });

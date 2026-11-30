@@ -4,6 +4,7 @@ import { KeywordSuggestionReason } from "@/shared/keyword-suggestions";
 
 const {
   checkUsageCreditsDepleted,
+  getEnv,
   getPerformance,
   holdTaskCredits,
   isHosted,
@@ -12,6 +13,7 @@ const {
   writeResearchKeywords,
 } = vi.hoisted(() => ({
   checkUsageCreditsDepleted: vi.fn(),
+  getEnv: vi.fn(),
   getPerformance: vi.fn(),
   holdTaskCredits: vi.fn(),
   isHosted: vi.fn(),
@@ -31,6 +33,7 @@ vi.mock("@/server/billing/subscription", () => ({
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: isHosted,
+  getOptionalEnvValue: getEnv,
 }));
 vi.mock(
   "@/server/features/ai-visibility/repositories/AiVisibilityRepository",
@@ -136,6 +139,7 @@ describe("KeywordSuggestionService.generate", () => {
   beforeEach(() => {
     listResearchKeywords.mockResolvedValue([]);
     isHosted.mockResolvedValue(true);
+    getEnv.mockResolvedValue("autumn");
     checkUsageCreditsDepleted.mockResolvedValue({ depleted: false });
     holdTaskCredits.mockResolvedValue({ lockId: "hold" });
     research.mockResolvedValue({
@@ -166,6 +170,17 @@ describe("KeywordSuggestionService.generate", () => {
       KeywordSuggestionService.generate(project, customer),
     ).rejects.toMatchObject({ code: "INSUFFICIENT_CREDITS" });
     expect(research).not.toHaveBeenCalled();
+  });
+
+  it("researches without the credit gate in hosted mode when BILLING_PROVIDER=none", async () => {
+    getEnv.mockResolvedValue("none");
+    checkUsageCreditsDepleted.mockResolvedValue({ depleted: true });
+
+    await KeywordSuggestionService.generate(project, customer);
+
+    expect(checkUsageCreditsDepleted).not.toHaveBeenCalled();
+    expect(holdTaskCredits).not.toHaveBeenCalled();
+    expect(research).toHaveBeenCalled();
   });
 
   it("does not research while other research holds the remaining credits", async () => {

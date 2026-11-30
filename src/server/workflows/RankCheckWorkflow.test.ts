@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   failRunIfActive: vi.fn(),
   captureServerEvent: vi.fn(),
   isHostedServerAuthMode: vi.fn(),
+  getOptionalEnvValue: vi.fn(),
   sendCreditsExhaustedEvent: vi.fn(),
 }));
 
@@ -74,6 +75,7 @@ vi.mock("@/server/billing/autumn", () => ({
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: mocks.isHostedServerAuthMode,
+  getOptionalEnvValue: mocks.getOptionalEnvValue,
 }));
 vi.mock("@/server/email/onboarding-drip", () => ({
   sendCreditsExhaustedEvent: mocks.sendCreditsExhaustedEvent,
@@ -129,6 +131,7 @@ function runWorkflow(
 
 beforeEach(() => {
   mocks.runQueuedCheck.mockResolvedValue({ stragglers: [], timedOut: false });
+  mocks.getOptionalEnvValue.mockResolvedValue("autumn");
 });
 
 describe("rank check workflow credit ceiling", () => {
@@ -168,6 +171,17 @@ describe("rank check workflow credit ceiling", () => {
       lastSkipReason: "insufficient_credits",
     });
     expect(mocks.sendCreditsExhaustedEvent).toHaveBeenCalled();
+  });
+
+  it("runs a hosted check without reading Autumn when BILLING_PROVIDER=none", async () => {
+    mocks.getOptionalEnvValue.mockResolvedValue("none");
+    mocks.getKeywordsForConfig.mockResolvedValue(keywords(5));
+    mocks.autumnCheck.mockResolvedValue({ balance: { remaining: 0 } });
+
+    await runWorkflow({});
+
+    expect(mocks.autumnCheck).not.toHaveBeenCalled();
+    expect(mocks.updateRun).toHaveBeenCalledWith("run_1", { keywordsTotal: 5 });
   });
 
   it("refuses without the credits email when the auto-reload budget holds back top-up credits", async () => {

@@ -9,6 +9,7 @@ import {
   isEveryAppServerAuthMode,
   isHostedServerAuthMode,
 } from "@/server/lib/runtime-env";
+import { isBillingActive } from "@/server/lib/billing-provider";
 import { optionalMetaOutputSchema } from "@/server/mcp/output-schemas";
 import { z } from "zod";
 
@@ -38,7 +39,7 @@ export const whoamiTool = {
     const isHosted = await isHostedServerAuthMode();
     let creditsRemaining: number | null = null;
     let budgetReached = false;
-    if (isHosted) {
+    if (await isBillingActive()) {
       try {
         const customer = await getOrCreateOrganizationCustomer(auth);
         const { monthlyRemaining, topupRemaining, topupBudgetReached } =

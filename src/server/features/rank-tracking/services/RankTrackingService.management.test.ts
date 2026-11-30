@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- one spec covers tracker management, run gates and keyword limits */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RankTrackingService } from "./RankTrackingService";
 
@@ -8,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   removeKeywordsFromConfig: vi.fn(),
   updateKeywordMetrics: vi.fn(),
   isHostedServerAuthMode: vi.fn(),
+  billingProvider: vi.fn(async () => "autumn"),
   customerHasPaidPlan: vi.fn(),
   getPaidPlanId: vi.fn(),
   beginRankCheckRun: vi.fn(),
@@ -22,6 +24,7 @@ vi.mock(
 );
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: mocks.isHostedServerAuthMode,
+  getOptionalEnvValue: mocks.billingProvider,
 }));
 vi.mock("@/server/billing/subscription", () => ({
   customerHasPaidPlan: mocks.customerHasPaidPlan,
@@ -398,6 +401,7 @@ describe("RankTrackingService keyword limit", () => {
       scheduleInterval: "manual",
     });
     mocks.isHostedServerAuthMode.mockResolvedValue(true);
+    mocks.billingProvider.mockResolvedValue("autumn");
     mocks.addKeywordsToConfig.mockImplementation(
       async (rows: Array<{ id: string }>) => rows.map((row) => row.id),
     );
@@ -431,6 +435,20 @@ describe("RankTrackingService keyword limit", () => {
       });
     },
   );
+
+  it("gives a hosted tracker the highest limit without the plan lookup when BILLING_PROVIDER=none", async () => {
+    mocks.billingProvider.mockResolvedValue("none");
+    mocks.getKeywordsForConfig.mockResolvedValue([]);
+
+    const result = await RankTrackingService.addKeywords(
+      tracker,
+      Array.from({ length: 4500 }, (_, i) => `new ${i}`),
+      { kind: "direct_user_action" },
+    );
+
+    expect(result.added).toBe(4500);
+    expect(mocks.getPaidPlanId).not.toHaveBeenCalled();
+  });
 
   it("keeps a tracker that is over its limit after a downgrade, and adds nothing", async () => {
     mocks.getPaidPlanId.mockResolvedValue("base-plan");

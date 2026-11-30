@@ -7,7 +7,7 @@ import {
   getUsageCreditsRemaining,
   type BillingCustomerContext,
 } from "@/server/billing/subscription";
-import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
+import { isBillingActive } from "@/server/lib/billing-provider";
 import { AppError } from "@/server/lib/errors";
 import {
   creditsForProviderUsd,
@@ -337,7 +337,7 @@ async function startCheck(
       "VALIDATION_ERROR",
       "The check estimate changed. Review the new cost before checking rankings.",
     );
-  if (await isHostedServerAuthMode()) {
+  if (await isBillingActive()) {
     const { id } = await getOrCreateOrganizationCustomer(customer);
     const credits = await getUsageCreditsRemaining(id);
     if (

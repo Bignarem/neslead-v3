@@ -2,7 +2,7 @@ import { RankTrackingRepository } from "@/server/features/rank-tracking/reposito
 import type { rankTrackingKeywords } from "@/db/schema";
 import { getPaidPlanId } from "@/server/billing/subscription";
 import { AppError } from "@/server/lib/errors";
-import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
+import { isBillingActive } from "@/server/lib/billing-provider";
 import {
   BASE_KEYWORDS_PER_CONFIG,
   devicesCount,
@@ -21,7 +21,7 @@ import {
  */
 async function keywordLimit(organizationId: string, keywordCount: number) {
   if (keywordCount <= BASE_KEYWORDS_PER_CONFIG) return BASE_KEYWORDS_PER_CONFIG;
-  if (!(await isHostedServerAuthMode())) return MAX_KEYWORDS_PER_CONFIG;
+  if (!(await isBillingActive())) return MAX_KEYWORDS_PER_CONFIG;
   return keywordsPerConfigForPlan(await getPaidPlanId(organizationId));
 }
 

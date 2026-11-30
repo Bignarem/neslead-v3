@@ -66,8 +66,7 @@ import {
   inDataforseoSlot,
   settleAfterCalls,
 } from "@/server/lib/dataforseo/request-slots";
-import { getBillingProvider } from "@/server/lib/billing-provider";
-import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
+import { isBillingActive } from "@/server/lib/billing-provider";
 import { AppError } from "@/server/lib/errors";
 
 /**
@@ -377,10 +376,7 @@ async function meterDataforseoCalls<T>(
   creditFeature: CreditFeature,
 ): Promise<PromiseSettledResult<T>[]> {
   if (executes.length === 0) return [];
-  const isHostedMode = await isHostedServerAuthMode();
-  const billingProvider = await getBillingProvider();
-
-  if (!isHostedMode || billingProvider === "none") {
+  if (!(await isBillingActive())) {
     return Promise.allSettled(
       executes.map(async (execute) => (await execute()).data),
     );

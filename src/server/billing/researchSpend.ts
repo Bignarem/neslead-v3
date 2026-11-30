@@ -7,7 +7,7 @@ import {
   type BillingCustomerContext,
 } from "./subscription";
 import { AppError } from "@/server/lib/errors";
-import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
+import { isBillingActive } from "@/server/lib/billing-provider";
 import type { CreditFeature } from "@/shared/billing-credit-features";
 
 export type ResearchSpend = {
@@ -28,7 +28,7 @@ export async function withResearchAdmission<T>(
   refusal: string,
   work: () => Promise<T>,
 ): Promise<T> {
-  if (!(await isHostedServerAuthMode())) return work();
+  if (!(await isBillingActive())) return work();
   const gate = await checkUsageCreditsDepleted(customer);
   if (gate.depleted) throw new AppError("INSUFFICIENT_CREDITS", refusal);
   const hold = await holdTaskCredits(customer, gate);
@@ -53,7 +53,7 @@ export async function billResearchSpend(
   const charges = spend.filter(({ costUsd }) => costUsd > 0);
   if (!charges.length) return;
   try {
-    if (!(await isHostedServerAuthMode())) return;
+    if (!(await isBillingActive())) return;
     // Read only to choose the credit pool, never to gate an admitted task.
     // Any excess goes negative on monthly credits, which every org has, rather
     // than disappearing against a top-up balance the user may never have bought.

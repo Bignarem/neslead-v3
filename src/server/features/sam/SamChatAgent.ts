@@ -33,10 +33,8 @@ import {
   type SamTurnStats,
 } from "@/server/features/sam/samTurnTelemetry";
 import { buildSamChatModel } from "@/server/lib/openrouter";
-import {
-  isHostedServerAuthMode,
-  usesBetterAuthServer,
-} from "@/server/lib/runtime-env";
+import { usesBetterAuthServer } from "@/server/lib/runtime-env";
+import { isBillingActive } from "@/server/lib/billing-provider";
 import {
   checkUsageCreditsDepleted,
   holdTaskCredits,
@@ -348,7 +346,7 @@ export class SamChatAgent extends Think {
       // confirmed against a second Autumn read path before refusing — a
       // stale check reading here once locked a paying customer out of chat.
       const { organizationId } = ctx.project;
-      const hosted = await isHostedServerAuthMode();
+      const hosted = await isBillingActive();
       if (hosted) {
         const customer = {
           userId: ctx.row.userId,

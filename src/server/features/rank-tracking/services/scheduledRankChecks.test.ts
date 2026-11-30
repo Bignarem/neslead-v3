@@ -47,6 +47,7 @@ const mocks = vi.hoisted(() => ({
     >(),
   customerHasPaidPlan: vi.fn<(organizationId: string) => Promise<boolean>>(),
   isHostedServerAuthMode: vi.fn<() => Promise<boolean>>(),
+  getOptionalEnvValue: vi.fn<(name: string) => Promise<string | undefined>>(),
   getFlag: vi.fn<(flag: string) => Promise<boolean>>(),
 }));
 
@@ -72,6 +73,7 @@ vi.mock("@/server/billing/subscription", () => ({
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: mocks.isHostedServerAuthMode,
+  getOptionalEnvValue: mocks.getOptionalEnvValue,
 }));
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double for the workflow binding
@@ -97,6 +99,7 @@ function dueConfig(overrides: Partial<DueConfigRow> = {}): DueConfigRow {
 describe("runScheduledRankChecks", () => {
   beforeEach(() => {
     mocks.isHostedServerAuthMode.mockResolvedValue(true);
+    mocks.getOptionalEnvValue.mockResolvedValue("autumn");
     mocks.getFlag.mockResolvedValue(false);
     mocks.customerHasPaidPlan.mockResolvedValue(true);
     mocks.claimDueConfig.mockResolvedValue(true);
@@ -411,6 +414,15 @@ describe("runScheduledRankChecks", () => {
 
   it("makes no billing calls in self-hosted mode", async () => {
     mocks.isHostedServerAuthMode.mockResolvedValue(false);
+
+    await runScheduledRankChecks(testEnv);
+
+    expect(mocks.customerHasPaidPlan).not.toHaveBeenCalled();
+    expect(mocks.beginRankCheckRun).toHaveBeenCalledTimes(1);
+  });
+
+  it("makes no billing calls in hosted mode when BILLING_PROVIDER=none", async () => {
+    mocks.getOptionalEnvValue.mockResolvedValue("none");
 
     await runScheduledRankChecks(testEnv);
 

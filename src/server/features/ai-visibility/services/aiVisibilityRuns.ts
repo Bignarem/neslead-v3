@@ -7,6 +7,7 @@ import {
 import { AI_ANSWER_FAILURES, AiVisibilityError } from "./aiVisibilityErrors";
 import { aiScope } from "./aiVisibilityConfiguration";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
+import { isBillingActive } from "@/server/lib/billing-provider";
 import {
   getOrCreateOrganizationCustomer,
   getUsageCreditsRemaining,
@@ -102,7 +103,7 @@ export async function startRun(
     );
   // Hosted checks need credits for every answer before they start, like rank
   // checks. The tracker says why no check ran, whichever path started it.
-  if (await isHostedServerAuthMode()) {
+  if (await isBillingActive()) {
     const required = aiCostForAnswers(
       scope.prompts.flatMap(() => scope.engines),
       true,

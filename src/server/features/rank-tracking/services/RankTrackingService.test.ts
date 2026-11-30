@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   tryCreateRun: vi.fn(),
   startWorkflow: vi.fn(),
   isHosted: vi.fn(),
+  billingProvider: vi.fn(() => "autumn"),
   customerHasPaidPlan: vi.fn(),
 }));
 
@@ -20,7 +21,10 @@ vi.mock("cloudflare:workers", () => ({
   env: { RANK_CHECK_WORKFLOW: { create: mocks.startWorkflow } },
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
-  getOptionalEnvValue: () => Promise.resolve(undefined),
+  getOptionalEnvValue: (name: string) =>
+    Promise.resolve(
+      name === "BILLING_PROVIDER" ? mocks.billingProvider() : undefined,
+    ),
   getRequiredEnvValue: () => Promise.resolve("basic-key"),
   isHostedServerAuthMode: mocks.isHosted,
 }));
@@ -331,6 +335,7 @@ describe("RankTrackingService.triggerAutoCheck", () => {
     ]);
     mocks.tryCreateRun.mockResolvedValue(true);
     mocks.isHosted.mockResolvedValue(false);
+    mocks.billingProvider.mockReturnValue("autumn");
   });
 
   it("starts a check when the scheduled check is more than an hour away", async () => {
@@ -369,6 +374,21 @@ describe("RankTrackingService.triggerAutoCheck", () => {
     await expect(
       RankTrackingService.triggerAutoCheck(input),
     ).rejects.toMatchObject({ code: "PAYMENT_REQUIRED" });
+  });
+
+  it("skips the plan lookup in hosted mode when BILLING_PROVIDER=none", async () => {
+    mocks.isHosted.mockResolvedValue(true);
+    mocks.billingProvider.mockReturnValue("none");
+    mocks.customerHasPaidPlan.mockResolvedValue(false);
+    mocks.getConfigById.mockResolvedValue({
+      ...archivedConfig,
+      nextCheckAt: minutesFromNow(61),
+    });
+
+    await expect(
+      RankTrackingService.triggerAutoCheck(input),
+    ).resolves.toMatchObject({ ok: true });
+    expect(mocks.customerHasPaidPlan).not.toHaveBeenCalled();
   });
 
   it("starts nothing for a domain without keywords", async () => {

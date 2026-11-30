@@ -40,7 +40,8 @@ vi.mock("@/server/lib/chatAgent", () => ({
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
   getRequiredEnvValue: async () => "key",
-  getOptionalEnvValue: vi.fn(),
+  getOptionalEnvValue: async (name: string) =>
+    name === "BILLING_PROVIDER" ? "autumn" : undefined,
   isHostedServerAuthMode: isHosted,
 }));
 vi.mock("@/server/billing/researchSpend", async (importOriginal) => ({
