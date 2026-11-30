@@ -1,6 +1,8 @@
 import { getDatabaseProvider } from "./provider";
 import * as sqliteApp from "./app.schema";
 import * as sqliteProjectContext from "./project-context.schema";
+import * as sqliteReports from "./reports.schema";
+import * as sqliteReportTemplates from "./report-templates.schema";
 import * as sqliteAudit from "./audit.schema";
 import * as sqliteSam from "./sam.schema";
 import * as sqliteAuth from "./better-auth-schema";
@@ -8,9 +10,15 @@ import * as sqliteBilling from "./billing.schema";
 import * as sqliteGa4 from "./ga4.schema";
 import * as sqliteGsc from "./gsc.schema";
 import * as sqliteTelemetry from "./telemetry.schema";
-import * as sqliteNes from "./nes.schema";
+import * as sqliteAiVisibility from "./ai-visibility.schema";
+import * as sqliteLocalSeo from "./local-seo.schema";
+import * as sqliteStripeProjects from "./stripe-projects.schema";
+import * as sqliteEmbeds from "./embeds.schema";
+import * as sqliteEveryAppTransfer from "./every-app-transfer.schema";
 import * as pgApp from "./pg/app.schema";
 import * as pgProjectContext from "./pg/project-context.schema";
+import * as pgReports from "./pg/reports.schema";
+import * as pgReportTemplates from "./pg/report-templates.schema";
 import * as pgAudit from "./pg/audit.schema";
 import * as pgSam from "./pg/sam.schema";
 import * as pgAuth from "./pg/better-auth-schema";
@@ -18,7 +26,11 @@ import * as pgBilling from "./pg/billing.schema";
 import * as pgGa4 from "./pg/ga4.schema";
 import * as pgGsc from "./pg/gsc.schema";
 import * as pgTelemetry from "./pg/telemetry.schema";
-import * as pgNes from "./pg/nes.schema";
+import * as pgAiVisibility from "./pg/ai-visibility.schema";
+import * as pgLocalSeo from "./pg/local-seo.schema";
+import * as pgStripeProjects from "./pg/stripe-projects.schema";
+import * as pgEmbeds from "./pg/embeds.schema";
+import * as pgEveryAppTransfer from "./pg/every-app-transfer.schema";
 
 // Canonical schema barrel. Repositories import their tables from here and the
 // provider-aware `db` from "@/db", so each repository is written ONCE for both
@@ -32,6 +44,8 @@ import * as pgNes from "./pg/nes.schema";
 // parity test is its drift guard.
 type AppSchema = typeof sqliteApp &
   typeof sqliteProjectContext &
+  typeof sqliteReports &
+  typeof sqliteReportTemplates &
   typeof sqliteAudit &
   typeof sqliteSam &
   typeof sqliteAuth &
@@ -39,13 +53,19 @@ type AppSchema = typeof sqliteApp &
   typeof sqliteGa4 &
   typeof sqliteGsc &
   typeof sqliteTelemetry &
-  typeof sqliteNes;
+  typeof sqliteAiVisibility &
+  typeof sqliteLocalSeo &
+  typeof sqliteStripeProjects &
+  typeof sqliteEmbeds &
+  typeof sqliteEveryAppTransfer;
 
 const runtimeSchema =
   getDatabaseProvider() === "postgres"
     ? {
         ...pgApp,
         ...pgProjectContext,
+        ...pgReports,
+        ...pgReportTemplates,
         ...pgAudit,
         ...pgSam,
         ...pgAuth,
@@ -53,11 +73,17 @@ const runtimeSchema =
         ...pgGa4,
         ...pgGsc,
         ...pgTelemetry,
-        ...pgNes,
+        ...pgAiVisibility,
+        ...pgLocalSeo,
+        ...pgStripeProjects,
+        ...pgEmbeds,
+        ...pgEveryAppTransfer,
       }
     : {
         ...sqliteApp,
         ...sqliteProjectContext,
+        ...sqliteReports,
+        ...sqliteReportTemplates,
         ...sqliteAudit,
         ...sqliteSam,
         ...sqliteAuth,
@@ -65,7 +91,11 @@ const runtimeSchema =
         ...sqliteGa4,
         ...sqliteGsc,
         ...sqliteTelemetry,
-        ...sqliteNes,
+        ...sqliteAiVisibility,
+        ...sqliteLocalSeo,
+        ...sqliteStripeProjects,
+        ...sqliteEmbeds,
+        ...sqliteEveryAppTransfer,
       };
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- guarded by schema-parity.test.ts
@@ -73,6 +103,9 @@ const schema = runtimeSchema as unknown as AppSchema;
 
 export const {
   userOnboardingAnswers,
+  userSignupCampaigns,
+  accountDeletionRequests,
+  guestAccounts,
   projects,
   savedKeywords,
   savedKeywordTags,
@@ -84,11 +117,16 @@ export const {
   rankSnapshots,
   organizationActivationState,
   projectActivationState,
+  dashboardStepDismissals,
   backlinkSnapshots,
+  dataRefreshClaims,
+  crawlerCredentials,
   projectContextSections,
   projectCompetitors,
   projectKeyPages,
   projectResearchLog,
+  reports,
+  reportTemplates,
   audits,
   auditPages,
   auditIssues,
@@ -106,7 +144,22 @@ export const {
   ga4Connections,
   gscConnections,
   telemetryState,
-  nesOrganizationPlans,
-  nesLeads,
-  nesLeadEvents,
+  aiTrackers,
+  aiPrompts,
+  aiRuns,
+  aiObservations,
+  aiSources,
+  aiMatches,
+  localRankTrackers,
+  localRankChecks,
+  localRankKeywords,
+  localRankScans,
+  localRankPoints,
+  localRankBusinesses,
+  localRankResults,
+  stripeProjectsGrants,
+  stripeProjectsResources,
+  projectEmbeds,
+  everyAppTransfers,
+  everyAppTransferUsers,
 } = schema;

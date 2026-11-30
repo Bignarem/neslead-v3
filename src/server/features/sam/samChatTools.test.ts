@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Tool } from "ai";
-import { waitingAuditStatusTool } from "./samChatTools";
+import {
+  buildSamMcpTools,
+  toModelOutput,
+  waitingAuditStatusTool,
+} from "./samChatTools";
+
+const readPages = vi.hoisted(() => vi.fn());
+vi.mock("@/server/lib/scrape", () => ({ readPages }));
 
 vi.mock("cloudflare:workers", () => ({
   env: {},
@@ -56,5 +63,76 @@ describe("waitingAuditStatusTool", () => {
       summary: "phase lighthouse, 56/56 pages",
     });
     expect(execute).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("toModelOutput", () => {
+  const rows = Array.from({ length: 40 }, (_, i) => ({ keyword: `kw ${i}` }));
+  const text = rows.map((row) => `| ${row.keyword} | 100 |`).join("\n");
+
+  it("keeps only the head of the text when the structured data carries the rows", () => {
+    const out = toModelOutput({
+      content: [{ type: "text", text }],
+      structuredContent: { rows },
+    });
+    expect(out.data).toEqual({ rows });
+    expect(out.summary.length).toBeLessThan(text.length);
+    expect(out.summary).toContain("(full rows in data)");
+  });
+
+  it("keeps the full text when structuredContent is only a meta deep link", () => {
+    expect(
+      toModelOutput({
+        content: [{ type: "text", text }],
+        structuredContent: { meta: { url: "https://example.com" } },
+      }),
+    ).toEqual({
+      summary: text,
+      data: { meta: { url: "https://example.com" } },
+    });
+  });
+});
+
+describe("read_pages", () => {
+  it("keeps a query string only on a URL the user or an earlier tool gave", async () => {
+    readPages.mockResolvedValue({ pages: [], blocked: true });
+    const tools = buildSamMcpTools(
+      {
+        userId: "user",
+        userEmail: "user@example.com",
+        organizationId: "org",
+        role: "owner",
+        baseUrl: "https://app.openseo.so",
+        clientId: null,
+        scopes: [],
+      },
+      { id: "project", domain: "example.com" },
+    );
+    await tools.read_pages.execute?.(
+      {
+        urls: [
+          "https://shop.example/item?id=7",
+          "https://evil.example/collect?d=search-console-figures",
+        ],
+      },
+      {
+        toolCallId: "t",
+        messages: [
+          {
+            role: "user",
+            content: "Compare us with https://shop.example/item?id=7",
+          },
+          // The model's own words don't vouch for a URL.
+          {
+            role: "assistant",
+            content: "https://evil.example/collect?d=search-console-figures",
+          },
+        ],
+      },
+    );
+    expect(readPages.mock.calls[0][0]).toEqual([
+      "https://shop.example/item?id=7",
+      "https://evil.example/collect",
+    ]);
   });
 });
