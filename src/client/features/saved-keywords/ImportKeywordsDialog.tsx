@@ -14,6 +14,7 @@ import {
 } from "@/client/components/ui/dialog";
 import { Input } from "@/client/components/ui/input";
 import { Label } from "@/client/components/ui/label";
+import { isBillingActiveOnClient } from "@/shared/nes-features";
 import { Textarea } from "@/client/components/ui/textarea";
 import {
   refreshSavedKeywordMetrics,
@@ -183,7 +184,8 @@ function ImportKeywordsDialog({
               onCheckedChange={(checked) => setFetchStats(checked)}
             />
             <Label htmlFor={statsId} className="font-normal leading-snug">
-              Fetch volume, difficulty, and CPC now. Each keyword uses credits.
+              Fetch volume, difficulty, and CPC now.
+              {isBillingActiveOnClient() ? " Each keyword uses credits." : null}
             </Label>
           </div>
         </div>

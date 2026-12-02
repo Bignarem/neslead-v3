@@ -15,7 +15,7 @@ import {
   aiVisibilityKey,
 } from "@/client/features/ai-visibility/shared";
 import { ProjectMarketFields } from "@/client/features/projects/ProjectMarketFields";
-import { nesFeatures } from "@/shared/nes-features";
+import { isBillingActiveOnClient, nesFeatures } from "@/shared/nes-features";
 import {
   clearLastProjectId,
   getLastProjectId,
@@ -151,7 +151,7 @@ function GeneralSection({ project }: { project: ProjectSummary }) {
                 description={
                   isEveryAppClientAuthMode()
                     ? "Adding your website starts a 50-page site audit."
-                    : "Adding your website starts a 50-page scan with JavaScript rendering. Rendering uses your credits."
+                    : `Adding your website starts a 50-page scan with JavaScript rendering.${isBillingActiveOnClient() ? " Rendering uses your credits." : ""}`
                 }
                 placeholder="example.com"
                 maxLength={255}

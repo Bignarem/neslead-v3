@@ -13,6 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/client/components/ui/card";
+import { NoOrganizationCard } from "@/client/features/auth/NoOrganizationCard";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { getSignInHref, getSignInHrefForLocation } from "@/lib/auth-redirect";
 
@@ -36,6 +37,13 @@ export function AuthErrorCard({
   fallback: ReactNode;
 }) {
   const errorCode = getErrorCode(error);
+  if (errorCode === "NO_ORGANIZATION") {
+    return (
+      <div className="flex h-full min-w-0 flex-1 items-center justify-center p-4">
+        <NoOrganizationCard />
+      </div>
+    );
+  }
   if (errorCode !== "AUTH_CONFIG_MISSING" && errorCode !== "UNAUTHENTICATED") {
     return fallback;
   }

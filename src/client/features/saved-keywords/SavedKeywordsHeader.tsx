@@ -4,6 +4,7 @@ import { ConfirmDialog } from "@/client/components/ConfirmDialog";
 import { ExportMenu } from "@/client/components/ExportMenu";
 import { PageHeader } from "@/client/components/PageHeader";
 import { Button } from "@/client/components/ui/button";
+import { isBillingActiveOnClient } from "@/shared/nes-features";
 import { ImportKeywordsButton } from "./ImportKeywordsDialog";
 
 export function SavedKeywordsHeader({
@@ -71,7 +72,8 @@ export function SavedKeywordsHeader({
           onClose={() => setConfirmingRefresh(false)}
         >
           This fetches new volume, difficulty, and CPC for every saved keyword
-          in this project. Each keyword uses credits.
+          in this project.
+          {isBillingActiveOnClient() ? " Each keyword uses credits." : null}
         </ConfirmDialog>
       ) : null}
     </>

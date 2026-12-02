@@ -2,6 +2,7 @@ import { useId } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
+import { isBillingActiveOnClient } from "@/shared/nes-features";
 import {
   Field,
   FieldContent,
@@ -103,7 +104,7 @@ export function KeywordSearchOptions({ controller }: Props) {
                         ? GOOGLE_ADS_ONLY_NOTE
                         : local
                           ? "Not available for local results. Clickstream data covers whole countries only."
-                          : "Google reports one combined volume for similar keywords. This estimates each keyword's own volume. Costs 2x the credits."
+                          : `Google reports one combined volume for similar keywords. This estimates each keyword's own volume.${isBillingActiveOnClient() ? " Costs 2x the credits." : ""}`
                     }
                     // The saved choice returns when the option applies again.
                     checked={labs && !local && field.state.value}

@@ -23,8 +23,9 @@ imposible olvidarlo: si vuelve a colarse marca ajena, no pasa `pnpm test`, y no 
 
 1. Recorre los archivos de `src/client/**`, `src/routes/**` y `src/shared/**` con extensión
    `.ts`, `.tsx` o `.css`, más los de `SCAN_FILES` (la página compartida de un informe y su
-   imagen OG, las páginas embebidas, el script del grid de mapas y el User-Agent del
-   rastreador), excluyendo los `*.test.ts`/`*.test.tsx` (un test no es interfaz: nunca se renderiza
+   imagen OG, las páginas embebidas, el script del grid de mapas, los User-Agent del
+   rastreador, de la lectura del sitio y de IndexNow, y los errores de Search Console y GA4),
+   excluyendo los `*.test.ts`/`*.test.tsx` (un test no es interfaz: nunca se renderiza
    para un cliente).
 2. Quita los comentarios de bloque (`/* ... */`, incluidos los JSDoc y los `{/* JSX */}`) y las
    líneas que son comentario completo (`//` al inicio de la línea, una vez recortada). A

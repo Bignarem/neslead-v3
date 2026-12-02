@@ -1,5 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { resolveSignInHostedOrganization } from "@/server/auth/default-hosted-organization";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  resolveActiveHostedOrganization,
+  resolveSignInHostedOrganization,
+} from "@/server/auth/default-hosted-organization";
 
 const mocks = vi.hoisted(() => ({
   getLastActiveOrganizationId: vi.fn(),
@@ -20,17 +23,57 @@ vi.mock("@/server/referrals/dub", () => ({
   markDubReferredOrganization: vi.fn(),
 }));
 
-describe("resolveSignInHostedOrganization", () => {
-  beforeEach(() => {
-    mocks.getLastActiveOrganizationId.mockResolvedValue(null);
-    mocks.findNewestMembershipForUser.mockResolvedValue(null);
-    mocks.getHostedUser.mockResolvedValue({
-      id: "user-1",
-      email: "invitee@example.com",
-      name: "Invitee",
-    });
-    mocks.getMembership.mockResolvedValue({ role: "owner" });
+beforeEach(() => {
+  mocks.getLastActiveOrganizationId.mockResolvedValue(null);
+  mocks.findNewestMembershipForUser.mockResolvedValue(null);
+  mocks.getHostedUser.mockResolvedValue({
+    id: "user-1",
+    email: "invitee@example.com",
+    name: "Invitee",
   });
+  mocks.getMembership.mockResolvedValue({ role: "owner" });
+});
+
+afterEach(() => vi.unstubAllEnvs());
+
+// NES: an invited user who signs up without accepting, or whose invitation
+// was rejected or expired, must not end up owning an unmetered workspace.
+describe("with invite-only signup on", () => {
+  it("creates no organization for a user without one", async () => {
+    const createOrganization = vi.fn().mockResolvedValue({ id: "org-new" });
+    mocks.hasPendingInvitationForEmail.mockResolvedValue(false);
+
+    await expect(
+      resolveActiveHostedOrganization("user-1", createOrganization),
+    ).rejects.toMatchObject({ code: "NO_ORGANIZATION" });
+    await expect(
+      resolveSignInHostedOrganization("user-1", createOrganization),
+    ).resolves.toBeNull();
+    expect(createOrganization).not.toHaveBeenCalled();
+
+    vi.stubEnv("INVITE_ONLY_SIGNUP", "false");
+    await expect(
+      resolveActiveHostedOrganization("user-1", createOrganization),
+    ).resolves.toMatchObject({ organizationId: "org-new" });
+    await expect(
+      resolveSignInHostedOrganization("user-1", createOrganization),
+    ).resolves.toMatchObject({ organizationId: "org-new" });
+  });
+
+  it("still opens an organization the user belongs to", async () => {
+    mocks.findNewestMembershipForUser.mockResolvedValue({
+      organizationId: "org-existing",
+      role: "member",
+    });
+
+    await expect(
+      resolveActiveHostedOrganization("user-1", vi.fn()),
+    ).resolves.toEqual({ organizationId: "org-existing", role: "member" });
+  });
+});
+
+describe("resolveSignInHostedOrganization with open signup", () => {
+  beforeEach(() => vi.stubEnv("INVITE_ONLY_SIGNUP", "false"));
 
   // The invite-signup invariant: a brand-new user with a pending invitation
   // must NOT get a personal organization auto-minted at sign-in — accepting the

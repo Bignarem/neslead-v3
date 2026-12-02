@@ -11,17 +11,23 @@ import * as googleMaps from "./google-maps";
 import * as localSeo from "./local-seo";
 import * as reportTemplates from "./reportTemplates";
 import * as reports from "./reports";
+import { getStripeProjectsLoginAccount } from "./stripe-projects";
 
 vi.mock("cloudflare:workers", () => ({ env: {}, waitUntil: () => undefined }));
 
 // One service per area, reached only once its flag lets the call through.
-const { getResearchSetup, listTrackers, listReportTemplates } = vi.hoisted(
-  () => ({
-    getResearchSetup: vi.fn(),
-    listTrackers: vi.fn(),
-    listReportTemplates: vi.fn(),
-  }),
-);
+const {
+  getResearchSetup,
+  listTrackers,
+  listReportTemplates,
+  getLoginLinkAccount,
+} = vi.hoisted(() => ({
+  getResearchSetup: vi.fn(),
+  listTrackers: vi.fn(),
+  listReportTemplates: vi.fn(),
+  getLoginLinkAccount: vi.fn(),
+}));
+vi.mock("@/server/stripe-projects/service", () => ({ getLoginLinkAccount }));
 vi.mock(
   "@/server/features/ai-visibility/services/AiVisibilityService",
   async (importOriginal) => {
@@ -150,6 +156,17 @@ describe("server functions behind an area flag", () => {
       expect(service).toHaveBeenCalledOnce();
     },
   );
+
+  it("reads no Stripe Projects login link unless Autumn billing is on", async () => {
+    vi.stubEnv("AUTH_MODE", "hosted");
+    const call = asCall(getStripeProjectsLoginAccount);
+    await expect(call({ data: { token: "tok" } })).resolves.toBeNull();
+    expect(getLoginLinkAccount).not.toHaveBeenCalled();
+
+    vi.stubEnv("BILLING_PROVIDER", "autumn");
+    await call({ data: { token: "tok" } });
+    expect(getLoginLinkAccount).toHaveBeenCalledWith("tok");
+  });
 
   it("keeps the unmetered billing account readable, as the whole app reads it", async () => {
     vi.stubEnv("AUTH_MODE", "hosted");

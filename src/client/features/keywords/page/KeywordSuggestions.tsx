@@ -10,7 +10,7 @@ import { EmptyState } from "@/client/components/EmptyState";
 import { QueryError } from "@/client/components/QueryState";
 import { Button } from "@/client/components/ui/button";
 import { getErrorCode } from "@/client/lib/error-messages";
-import { isHostedClientAuthMode } from "@/lib/auth-mode";
+import { isBillingActiveOnClient } from "@/shared/nes-features";
 import {
   generateKeywordSuggestions,
   getKeywordSuggestions,
@@ -136,7 +136,7 @@ function GenerateSuggestions({ projectId }: { projectId: string }) {
       icon={Sparkles}
       title="Get suggestions from your website"
       description={
-        isHostedClientAuthMode()
+        isBillingActiveOnClient()
           ? "We read your site and suggest topics to research. Uses a small amount of credits."
           : "We read your site and suggest topics to research."
       }

@@ -24,10 +24,8 @@ import {
 import type { useLaunchController } from "@/client/features/audit/launch/useLaunchController";
 import { ExcludePathsField } from "@/client/features/audit/launch/ExcludePathsField";
 import { getFieldError, getFormError } from "@/client/lib/forms";
-import {
-  isEveryAppClientAuthMode,
-  isHostedClientAuthMode,
-} from "@/lib/auth-mode";
+import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
+import { isBillingActiveOnClient } from "@/shared/nes-features";
 import { PAID_MAX_AUDIT_PAGES } from "@/shared/audit-limits";
 import { renderingEstimateText } from "@/shared/audit-rendering";
 import { SUBSCRIBE_ROUTE } from "@/shared/billing";
@@ -229,7 +227,7 @@ function RenderingOptions({
         </FieldLabel>
       </div>
 
-      {isHostedClientAuthMode() && (
+      {isBillingActiveOnClient() && (
         <launchForm.Subscribe
           selector={(state) => ({
             renderJavaScript: state.values.renderJavaScript,

@@ -4,7 +4,7 @@ import { Button } from "@/client/components/ui/button";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
 import { useRerunAudit } from "@/client/features/audit/results/useRerunAudit";
 import { useAuditCapabilities } from "@/client/features/audit/shared";
-import { isHostedClientAuthMode } from "@/lib/auth-mode";
+import { isBillingActiveOnClient } from "@/shared/nes-features";
 import { renderingCostText } from "@/shared/audit-rendering";
 import { AuditStatus } from "@/shared/audit-status";
 
@@ -58,7 +58,7 @@ export function ShopifyRateLimitAlert({
               : "Re-run audit"}
         </Button>
         {/* Only hosted plans pay for rendering, so only they see a price. */}
-        {renderOnRerun && isHostedClientAuthMode() && (
+        {renderOnRerun && isBillingActiveOnClient() && (
           <span className="text-muted-foreground">
             {renderingCostText(audit.config.maxPages)}
           </span>

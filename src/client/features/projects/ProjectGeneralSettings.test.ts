@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type * as ReactQuery from "@tanstack/react-query";
 import type * as Router from "@tanstack/react-router";
+import type * as NesFeatures from "@/shared/nes-features";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { aiTrackerQueryOptions } from "@/client/features/ai-visibility/shared";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
@@ -15,7 +16,10 @@ const { flags, queries, Passthrough } = vi.hoisted(() => ({
 }));
 
 vi.mock("cloudflare:workers", () => ({ env: {}, waitUntil: () => undefined }));
-vi.mock("@/shared/nes-features", () => ({ nesFeatures: flags }));
+vi.mock("@/shared/nes-features", async (importOriginal) => ({
+  ...(await importOriginal<typeof NesFeatures>()),
+  nesFeatures: flags,
+}));
 // A static render never fetches, so the tracker query's options are what
 // tell whether the page would ask for the tracker.
 vi.mock("@tanstack/react-query", async (importOriginal) => {

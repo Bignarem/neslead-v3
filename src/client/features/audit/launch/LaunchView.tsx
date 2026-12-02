@@ -4,7 +4,7 @@ import { AuditHistorySection } from "@/client/features/audit/launch/AuditHistory
 import { LaunchFormCard } from "@/client/features/audit/launch/LaunchFormCard";
 import { useLaunchController } from "@/client/features/audit/launch/useLaunchController";
 import { useHostedPlanGate } from "@/client/features/billing/HostedPlanGate";
-import { isHostedClientAuthMode } from "@/lib/auth-mode";
+import { isBillingActiveOnClient } from "@/shared/nes-features";
 import {
   RENDERING_COST_NOTE,
   renderingCostText,
@@ -76,7 +76,7 @@ function LargeCrawlDialog({
 }) {
   const pageCount = pages.toLocaleString();
   // Only hosted plans pay for rendering, so only they see a price.
-  const priced = renderJavaScript && isHostedClientAuthMode();
+  const priced = renderJavaScript && isBillingActiveOnClient();
   return (
     <ConfirmDialog
       title={

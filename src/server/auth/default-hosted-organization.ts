@@ -1,4 +1,6 @@
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
+import { AppError } from "@/server/lib/errors";
+import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { markDubReferredOrganization } from "@/server/referrals/dub";
 import { toHex } from "./org-slug";
 
@@ -130,6 +132,13 @@ async function repairDubReferralPin(userId: string) {
   await markDubReferredOrganization(userId);
 }
 
+// NES: with invite-only signup nobody gets a workspace of their own. A user
+// without a membership joins through their invitation or has no access, so
+// signing up with an invited email and skipping the invite mints nothing.
+async function isInviteOnlySignup() {
+  return (await getOptionalEnvValue("INVITE_ONLY_SIGNUP")) !== "false";
+}
+
 // Picks the org a hosted user should be working in: their last-active org if
 // they still belong to it, else their most recently joined org (so a fresh
 // invite acceptance beats the signup-minted personal organization), else a
@@ -144,6 +153,7 @@ export async function resolveActiveHostedOrganization(
     await repairDubReferralPin(userId);
     return existing;
   }
+  if (await isInviteOnlySignup()) throw new AppError("NO_ORGANIZATION");
   const created = await createActiveHostedOrganization(
     userId,
     createOrganization,
@@ -169,6 +179,7 @@ export async function resolveSignInHostedOrganization(
     return existing;
   }
 
+  if (await isInviteOnlySignup()) return null;
   const hostedUser = await getHostedUser(userId);
   if (await AuthRepository.hasPendingInvitationForEmail(hostedUser.email)) {
     return null;

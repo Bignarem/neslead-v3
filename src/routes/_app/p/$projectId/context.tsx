@@ -1,9 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { ProjectPageHeader } from "@/client/features/projects/ProjectPageHeader";
 import { ProjectContextPage } from "@/client/features/projects/project-context/ProjectContextPage";
 import { pageHead } from "@/client/lib/pageHead";
+import { nesFeatures } from "@/shared/nes-features";
 
 export const Route = createFileRoute("/_app/p/$projectId/context")({
+  beforeLoad: () => {
+    if (!nesFeatures.aiAgent) throw notFound();
+  },
   head: () => pageHead("Context"),
   component: ProjectContextRoute,
 });

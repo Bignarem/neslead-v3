@@ -1,4 +1,5 @@
 import { OAUTH_AUTHORIZE_PATH } from "@/lib/auth-redirect";
+import { isBillingActive } from "@/server/lib/billing-provider";
 import { AppError } from "@/server/lib/errors";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 
@@ -45,6 +46,12 @@ const AGENT_PATHS = new Set([
 ]);
 const AGENT_PREFIXES = ["/mcp/", "/agents/", "/.well-known/oauth-"];
 
+// Autumn (its browser API and webhook) and Stripe Projects only serve billing.
+// The bare "/api/autumn" also reaches the /api/autumn/$ splat route.
+const BILLING_PREFIXES = ["/api/autumn/", "/api/stripe-projects/"];
+const isUnder = (pathname: string, prefix: string) =>
+  pathname.startsWith(prefix) || pathname === prefix.slice(0, -1);
+
 // The router matches without case and decodes the path, so the guard
 // compares the same form: "/S/tok", "//s/tok" and "/%73/tok" all reach /s/.
 function normalizePath(pathname: string) {
@@ -67,6 +74,9 @@ async function isPathDisabled(rawPathname: string) {
     AGENT_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   ) {
     return !(await isNesFeatureEnabled("AI_AGENT_ENABLED"));
+  }
+  if (BILLING_PREFIXES.some((prefix) => isUnder(pathname, prefix))) {
+    return !(await isBillingActive());
   }
   return false;
 }

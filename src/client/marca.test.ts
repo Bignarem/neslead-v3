@@ -48,6 +48,13 @@ const SCAN_FILES = [
   // El User-Agent del rastreador: el dueño de un sitio lo lee en sus logs y lo escribe en su
   // WAF o en robots.txt, así que es marca visible.
   "src/server/lib/audit/web-bot-auth.ts",
+  // Los User-Agent con que se leen las páginas del cliente (sugerencias de keywords) y su
+  // archivo de clave de IndexNow: llegan a los logs de su sitio igual que el del rastreador.
+  "src/server/lib/scrape.ts",
+  "src/server/features/indexnow/services/IndexNowService.ts",
+  // Errores de conectar Search Console y GA4, encendidos en Integraciones.
+  "src/server/features/gsc/services/GscService.ts",
+  "src/server/features/ga4/services/Ga4Service.ts",
 ];
 
 // Only files that can end up in a client's browser. Test files never render

@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   aiVisibilityDownload: vi.fn(),
   scheduledAiVisibility: vi.fn(),
   runDueDeletions: vi.fn(),
+  autumnWebhook: vi.fn(),
+  stripeProjects: vi.fn(),
 }));
 
 vi.mock("cloudflare:workers", () => ({ env: {}, waitUntil: () => undefined }));
@@ -21,6 +23,14 @@ vi.mock("@/server/mcp/oauth-provider", () => ({
     fetch: mocks.oauthFetch,
     purgeExpiredData: async () => ({}),
   }),
+}));
+vi.mock("@/server/billing/autumn-webhook", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  handleAutumnWebhookRequest: mocks.autumnWebhook,
+}));
+vi.mock("@/server/stripe-projects/handler", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  handleStripeProjectsRequest: mocks.stripeProjects,
 }));
 // Worker classes the entry re-exports; their runtimes don't load in Node.
 vi.mock("./server/workflows/RankCheckWorkflow", () => ({
@@ -84,6 +94,8 @@ beforeEach(() => {
     mocks.oauthFetch,
     mocks.routeAgentRequest,
     mocks.aiVisibilityDownload,
+    mocks.autumnWebhook,
+    mocks.stripeProjects,
   ])
     handler.mockImplementation(async () => new Response("served"));
 });
@@ -105,6 +117,26 @@ describe("worker entry with the neslead areas off", () => {
 
     vi.stubEnv("REPORTS_ENABLED", "true");
     expect((await get("/s/x")).status).toBe(200);
+  });
+
+  it("answers 404 on the billing APIs unless Autumn billing is on", async () => {
+    const paths = [
+      "/api/autumn",
+      "/api/autumn/getOrCreateCustomer",
+      "/api/autumn/webhook",
+      "/api/stripe-projects/provision",
+    ];
+    // Hosted, so only BILLING_PROVIDER keeps these closed.
+    vi.stubEnv("AUTH_MODE", "hosted");
+    for (const path of paths) expect((await get(path)).status, path).toBe(404);
+    expect(mocks.app).not.toHaveBeenCalled();
+    expect(mocks.autumnWebhook).not.toHaveBeenCalled();
+    expect(mocks.stripeProjects).not.toHaveBeenCalled();
+
+    vi.stubEnv("BILLING_PROVIDER", "autumn");
+    for (const path of paths) expect((await get(path)).status, path).toBe(200);
+    expect(mocks.autumnWebhook).toHaveBeenCalledOnce();
+    expect(mocks.stripeProjects).toHaveBeenCalledOnce();
   });
 
   it("skips scheduled AI visibility and account deletions", async () => {

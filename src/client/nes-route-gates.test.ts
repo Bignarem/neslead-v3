@@ -9,6 +9,14 @@ import { Route as billing } from "@/routes/_app/billing";
 import { Route as fixPayment } from "@/routes/_app/billing_.fix-payment";
 import { Route as dataforseoHelp } from "@/routes/_app/help/dataforseo-api-key";
 import { Route as openrouterHelp } from "@/routes/_app/help/openrouter-api-key";
+import { Route as aiVisibility } from "@/routes/_app/p/$projectId/ai-visibility";
+import { Route as brandLookup } from "@/routes/_app/p/$projectId/brand-lookup";
+import { Route as projectContext } from "@/routes/_app/p/$projectId/context";
+import { Route as localSeo } from "@/routes/_app/p/$projectId/local-seo";
+import { Route as promptExplorer } from "@/routes/_app/p/$projectId/prompt-explorer";
+import { Route as report } from "@/routes/_app/p/$projectId/reports/$reportId";
+import { Route as reports } from "@/routes/_app/p/$projectId/reports/index";
+import { Route as reportTemplates } from "@/routes/_app/p/$projectId/reports/templates";
 import { Route as sam } from "@/routes/_app/p/$projectId/sam";
 import { Route as onboarding } from "@/routes/_authenticated.onboarding.index";
 import { Route as subscribe } from "@/routes/_authenticated.subscribe";
@@ -78,12 +86,23 @@ describe("neslead route gates in hosted mode", () => {
   });
 
   it("404s the agent pages unless the agent is on", async () => {
-    for (const route of [ai, sam, connect])
+    for (const route of [ai, sam, connect, projectContext])
       expect(await gate(route)).toBe("404");
 
     flags.aiAgent = true;
-    for (const route of [ai, sam, connect])
+    for (const route of [ai, sam, connect, projectContext])
       expect(await gate(route)).toBe("open");
+  });
+
+  it.each([
+    ["aiVisibility", [aiVisibility, promptExplorer, brandLookup]],
+    ["localSeo", [localSeo]],
+    ["reports", [reports, report, reportTemplates]],
+  ] as const)("404s the %s pages unless it is on", async (flag, routes) => {
+    for (const route of routes) expect(await gate(route)).toBe("404");
+
+    flags[flag] = true;
+    for (const route of routes) expect(await gate(route)).toBe("open");
   });
 
   it("404s the onboarding wizard unless onboarding is on", async () => {

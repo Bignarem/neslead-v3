@@ -8,6 +8,8 @@ const ERROR_CODES = [
   "PAYMENT_ACTION_REQUIRED",
   "INSUFFICIENT_CREDITS",
   "FORBIDDEN",
+  // NES: invite-only user with no organization (default-hosted-organization).
+  "NO_ORGANIZATION",
   "NOT_FOUND",
   "AUDIT_CAPACITY_REACHED",
   "AUDIT_PAGE_LIMIT_EXCEEDED",
@@ -37,6 +39,7 @@ const NON_REPORTABLE_ERROR_CODES = new Set<ErrorCode>([
   // and transient, and nothing in the app can act on it.
   "RATE_LIMITED",
   "NOT_FOUND",
+  "NO_ORGANIZATION",
   "PAYMENT_REQUIRED",
   // The customer's own card declined, is missing, or needs their bank's
   // confirmation; the message tells them what to do.
