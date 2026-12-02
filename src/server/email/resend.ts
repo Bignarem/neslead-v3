@@ -81,7 +81,7 @@ function renderEmail({
   <p>Hola,</p>
   <p>${intro}</p>
   <p style="text-align: center; margin: 32px 0;">
-    <a href="${url}" style="background-color: ${BRAND_COLOR}; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; display: inline-block; font-weight: bold;">${buttonLabel}</a>
+    <a href="${url}" style="background-color: ${BRAND_COLOR}; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; display: inline-block; font-weight: bold;"><span style="color: #ffffff;">${buttonLabel}</span></a>
   </p>
   <p>Si el botón no funciona, copia y pega este enlace en tu navegador:</p>
   <p><a href="${url}">${url}</a></p>

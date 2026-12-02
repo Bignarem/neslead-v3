@@ -86,6 +86,11 @@ describe("sendHostedVerificationEmail", () => {
     expect(body.subject).toBe("Confirma tu correo en neslead");
     expect(body.html).toContain("https://neslead.com/verify/abc123");
     expect(body.html.toLowerCase()).toContain("neslead");
+    // Some mail clients repaint link text in their own link colour; the label
+    // carries its own white so it stays readable on the brand button.
+    expect(body.html).toContain(
+      '<span style="color: #ffffff;">Confirmar correo</span>',
+    );
 
     assertNoThirdPartyProviderNamed(body.subject);
     assertNoThirdPartyProviderNamed(body.html);

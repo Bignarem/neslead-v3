@@ -1,12 +1,15 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Button } from "@/client/components/ui/button";
+import { Field, FieldLabel } from "@/client/components/ui/field";
+import { Input } from "@/client/components/ui/input";
 import { createLead } from "@/serverFunctions/leads";
 import { getLeadsErrorMessage } from "@/client/features/leads/mensajes";
 
 export function NuevoLeadForm({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
+  const id = useId();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -42,40 +45,35 @@ export function NuevoLeadForm({ projectId }: { projectId: string }) {
         crear.mutate();
       }}
     >
-      <label className="form-control">
-        <span className="label-text text-xs">Nombre</span>
-        <input
-          className="input input-bordered input-sm"
+      <Field className="sm:w-56">
+        <FieldLabel htmlFor={`${id}-nombre`}>Nombre</FieldLabel>
+        <Input
+          id={`${id}-nombre`}
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
-      </label>
-      <label className="form-control">
-        <span className="label-text text-xs">Teléfono</span>
-        <input
-          className="input input-bordered input-sm"
+      </Field>
+      <Field className="sm:w-56">
+        <FieldLabel htmlFor={`${id}-telefono`}>Teléfono</FieldLabel>
+        <Input
+          id={`${id}-telefono`}
           type="tel"
           value={phone}
           onChange={(event) => setPhone(event.target.value)}
         />
-      </label>
-      <label className="form-control">
-        <span className="label-text text-xs">Correo</span>
-        <input
-          className="input input-bordered input-sm"
+      </Field>
+      <Field className="sm:w-56">
+        <FieldLabel htmlFor={`${id}-correo`}>Correo</FieldLabel>
+        <Input
+          id={`${id}-correo`}
           type="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
         />
-      </label>
-      <button
-        className="btn btn-primary btn-sm gap-1"
-        type="submit"
-        disabled={crear.isPending || !canSubmit}
-      >
-        {crear.isPending && <Loader2 className="size-3.5 animate-spin" />}
+      </Field>
+      <Button type="submit" pending={crear.isPending} disabled={!canSubmit}>
         Añadir lead
-      </button>
+      </Button>
     </form>
   );
 }

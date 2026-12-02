@@ -19,14 +19,14 @@ export function LegalPage({ content }: { content: string }) {
           neslead
         </Link>
 
-        <div className="rounded-lg bg-base-100 p-6 shadow-sm sm:p-8">
+        <div className="rounded-lg bg-card p-6 shadow-sm sm:p-8">
           <Markdown>{content}</Markdown>
         </div>
 
         <div className="text-center">
           <Link
             to="/sign-up"
-            className="text-sm text-base-content underline underline-offset-2 hover:text-base-content/80 transition-colors"
+            className="text-sm text-foreground underline underline-offset-2 hover:text-foreground/80 transition-colors"
           >
             Volver
           </Link>

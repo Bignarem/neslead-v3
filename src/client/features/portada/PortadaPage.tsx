@@ -1,6 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { getLeadsPortada } from "@/serverFunctions/leads";
+import { Alert, AlertDescription } from "@/client/components/ui/alert";
+import { Button } from "@/client/components/ui/button";
+import { Card, CardContent } from "@/client/components/ui/card";
+import { Skeleton } from "@/client/components/ui/skeleton";
 import { getLeadsErrorMessage } from "@/client/features/leads/mensajes";
 import { DatoCard } from "@/client/features/portada/DatoCard";
 
@@ -32,27 +36,26 @@ export function PortadaPage({ projectId }: { projectId: string }) {
       <div className="mx-auto max-w-5xl space-y-4">
         <div>
           <h1 className="text-2xl font-semibold">Inicio</h1>
-          <p className="text-sm text-base-content/70">
+          <p className="text-sm text-muted-foreground">
             Cómo va tu negocio este mes, en un vistazo.
           </p>
         </div>
 
         {portada.isError ? (
-          <div className="alert alert-error">
-            {getLeadsErrorMessage(portada.error)}
-          </div>
+          <Alert variant="destructive">
+            <AlertDescription>
+              {getLeadsErrorMessage(portada.error)}
+            </AlertDescription>
+          </Alert>
         ) : portada.isPending || !d ? (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-busy>
             {Array.from({ length: 4 }).map((_, index) => (
-              <div
-                key={index}
-                className="card bg-base-100 border border-base-300"
-              >
-                <div className="card-body gap-2 p-4">
-                  <div className="skeleton h-8 w-16" />
-                  <div className="skeleton h-3 w-32" />
-                </div>
-              </div>
+              <Card key={index}>
+                <CardContent className="space-y-2">
+                  <Skeleton className="h-8 w-16" />
+                  <Skeleton className="h-3 w-32" />
+                </CardContent>
+              </Card>
             ))}
           </div>
         ) : (
@@ -81,20 +84,19 @@ export function PortadaPage({ projectId }: { projectId: string }) {
         )}
 
         <div className="flex gap-3">
-          <Link
-            to="/p/$projectId/leads"
-            params={{ projectId }}
-            className="btn btn-primary btn-sm"
+          <Button
+            nativeButton={false}
+            render={<Link to="/p/$projectId/leads" params={{ projectId }} />}
           >
             Ver leads
-          </Link>
-          <Link
-            to="/p/$projectId/seo"
-            params={{ projectId }}
-            className="btn btn-ghost btn-sm"
+          </Button>
+          <Button
+            variant="ghost"
+            nativeButton={false}
+            render={<Link to="/p/$projectId/seo" params={{ projectId }} />}
           >
             Panel de SEO
-          </Link>
+          </Button>
         </div>
       </div>
     </div>

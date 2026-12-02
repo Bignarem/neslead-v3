@@ -1,3 +1,4 @@
+import { APIError } from "better-auth/api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ hasPendingInvitationForEmail: vi.fn() }));
@@ -22,8 +23,14 @@ describe("assertSignupAllowed", () => {
   });
   it("rejects an email without invitation", async () => {
     mocks.hasPendingInvitationForEmail.mockResolvedValue(false);
-    await expect(assertSignupAllowed("x@y.com", true)).rejects.toThrow(
-      /invitación/,
+    const error = await assertSignupAllowed("x@y.com", true).catch(
+      (thrown: unknown) => thrown,
     );
+    // better-auth shows only an APIError's message; anything else reaches the
+    // client as "Failed to create user".
+    expect(error).toBeInstanceOf(APIError);
+    expect(error).toMatchObject({
+      message: expect.stringMatching(/invitación/),
+    });
   });
 });

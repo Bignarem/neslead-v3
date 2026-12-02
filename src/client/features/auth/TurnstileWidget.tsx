@@ -13,6 +13,7 @@ type TurnstileApi = {
     element: HTMLElement,
     options: {
       sitekey: string;
+      language: string;
       size: "flexible";
       callback: (token: string) => void;
       "expired-callback"?: () => void;
@@ -88,6 +89,7 @@ export function TurnstileWidget({
       }
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: TURNSTILE_SITE_KEY,
+        language: "es",
         size: "flexible",
         callback: (token) => onTokenRef.current(token),
         "expired-callback": () => onTokenRef.current(null),

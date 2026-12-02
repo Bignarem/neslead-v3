@@ -42,17 +42,16 @@ Frecuencias sobre las 12 pantallas de upstream:
 - **Separación vertical:** `space-y-4` en 10/12 (83%) · `flex flex-col gap-5` en 2/12
   (Dashboard, Keyword Research).
 - **Título:** `text-2xl font-semibold` en 12/12 (100%).
-- **Tabla:** cuando es una `<table>` nativa, el envoltorio es `<div className="overflow-x-auto">`
-  a secas (sin borde ni `rounded`, eso lo pone la tarjeta que la contiene) — así en Leads,
-  `AuditHistorySection`, `SerpAnalysisCard`, `DomainKeywordsTable`. Las tablas con
-  TanStack Table (Backlinks, Rank Tracking, Search Performance) usan el mismo criterio vía
-  `wrapperClassName="overflow-x-auto"`.
-- **Estado vacío:** círculo de ícono `mx-auto flex size-10 items-center justify-center
-rounded-xl bg-base-200` con un ícono Lucide `size-5 text-base-content/40`, título
-  `text-sm font-medium text-base-content/70`, subtítulo `text-xs text-base-content/40`.
-  Usado igual en Leads y en `RankTrackingDomainList` (upstream).
-- **Estado de error:** `<div className="alert alert-error">{mensaje}</div>`, patrón
-  repetido en 11 puntos de la app.
+- **Componentes:** desde upstream v0.1.10 no hay daisyUI. Tarjetas, tablas, botones,
+  campos, alertas y estados salen de `src/client/components/ui/` y de los envoltorios de
+  `src/client/components/` (`CardShell`, `EmptyState`, `DataTableToolbar`). Los colores son
+  los tokens del tema (`text-muted-foreground`, `bg-card`, `border-border`, `text-foreground`,
+  `text-primary`); los tokens de color de daisyUI ya no existen.
+- **Tabla:** `TableCard` + `DataTableToolbar` con el título + la familia `Table`, como
+  `AuditHistorySection` (upstream). `Table` ya trae su propio `overflow-x-auto`.
+- **Estado vacío:** `EmptyState` con `variant="plain"` dentro de una tarjeta o tabla, y el
+  ícono Lucide de la pantalla en `icon`.
+- **Estado de error:** `Alert variant="destructive"` con el mensaje en `AlertDescription`.
 
 ### Otras familias (medidas, no aplican a Leads)
 
@@ -122,7 +121,7 @@ porque cualquiera puede repetir la comprobación y llegar al mismo sitio.
   <div className="mx-auto max-w-7xl space-y-4">
     <div>
       <h1 className="text-2xl font-semibold">Título de la pantalla</h1>
-      <p className="text-sm text-base-content/70">
+      <p className="text-sm text-muted-foreground">
         Descripción breve, una línea.
       </p>
     </div>
@@ -141,77 +140,91 @@ lo usa); si no, déjalo fuera, como en Leads.
 ## Patrón de tabla
 
 ```tsx
-<div className="card bg-base-100 border border-base-300">
-  <div className="card-body gap-0 p-0">
-    <div className="px-5 pt-4 pb-3">
-      <h2 className="text-sm font-semibold">Título de la sección</h2>
-    </div>
-    <div className="border-t border-base-300">
-      <div className="overflow-x-auto">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Columna</th>
-            </tr>
-          </thead>
-          <tbody>{/* filas */}</tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-</div>
+<TableCard>
+  <DataTableToolbar>
+    <h2 className="text-sm font-semibold">Título de la sección</h2>
+  </DataTableToolbar>
+  <Table>
+    <TableHeader>
+      <TableRow>
+        <TableHead>Columna</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody>
+      <TableRow>
+        <TableCell>Valor</TableCell>
+      </TableRow>
+    </TableBody>
+  </Table>
+</TableCard>
 ```
+
+Los estados de error, carga y vacío van dentro del `TableCard`, debajo del
+`DataTableToolbar`, en lugar del `Table`. Un select dentro de una fila usa `Select` con
+`items` (para que muestre la etiqueta, no el valor) y `SelectTrigger size="sm"` con ancho
+fijo y `aria-label`.
 
 ## Patrón de formulario
 
 Formulario corto embebido en una tarjeta (como "Añadir lead"):
 
 ```tsx
-<div className="card bg-base-100 border border-base-300">
-  <div className="card-body gap-3 p-5">
-    <h2 className="text-sm font-semibold">Título del formulario</h2>
-    <form className="flex flex-wrap items-end gap-3">
-      <label className="form-control">
-        <span className="label-text text-xs">Campo</span>
-        <input className="input input-bordered input-sm" />
-      </label>
-      <button className="btn btn-primary btn-sm" type="submit">
-        Guardar
-      </button>
-    </form>
-  </div>
-</div>
+<CardShell title="Título del formulario">
+  <form className="flex flex-wrap items-end gap-3">
+    <Field className="sm:w-56">
+      <FieldLabel htmlFor={`${id}-campo`}>Campo</FieldLabel>
+      <Input id={`${id}-campo`} />
+    </Field>
+    <Button type="submit" pending={mutacion.isPending}>
+      Guardar
+    </Button>
+  </form>
+</CardShell>
 ```
+
+`id` sale de `useId()`. `Field` ocupa todo el ancho por defecto: el `sm:w-56` deja los campos
+en una fila desde `sm`. `Input` y `Button` van en su tamaño por defecto (los dos miden
+`h-10`) para que queden alineados. `pending` desactiva el botón y muestra el spinner.
 
 Un formulario que es la pantalla entera (no uno embebido en una tarjeta dentro de una
 pantalla más grande) no va en tarjeta: los campos van directo dentro del contenedor
 `space-y-4`, como en las pantallas de ajustes de cuenta. Ese caso no existe todavía entre
 las pantallas propias; cuando aparezca, usa `max-w-2xl` (ver "Otras familias" arriba).
 
+## Botón que es un enlace
+
+```tsx
+<Button
+  nativeButton={false}
+  render={<Link to="/p/$projectId/leads" params={{ projectId }} />}
+>
+  Ver leads
+</Button>
+```
+
+`variant="ghost"` para la acción secundaria.
+
 ## Estado vacío
 
 ```tsx
-<div className="space-y-2 px-5 py-10 text-center">
-  <div className="mx-auto flex size-10 items-center justify-center rounded-xl bg-base-200">
-    <IconoLucide className="size-5 text-base-content/40" />
-  </div>
-  <p className="text-sm font-medium text-base-content/70">Mensaje principal</p>
-  <p className="text-xs text-base-content/40">
-    Qué hacer para que deje de estar vacío.
-  </p>
-</div>
+<EmptyState
+  variant="plain"
+  icon={IconoLucide}
+  title="Mensaje principal"
+  description="Qué hacer para que deje de estar vacío."
+/>
 ```
 
 ## Estado de carga
 
-Bloques `skeleton` repetidos con `Array.from`, uno por fila o entrada esperada:
+`Skeleton` repetido con `Array.from`, uno por fila o entrada esperada:
 
 ```tsx
-<div className="space-y-4 px-5 py-4" aria-busy>
+<div className="space-y-4 px-4 py-4" aria-busy>
   {Array.from({ length: 3 }).map((_, index) => (
     <div key={index} className="space-y-2">
-      <div className="skeleton h-4 w-48" />
-      <div className="skeleton h-3 w-72" />
+      <Skeleton className="h-4 w-48" />
+      <Skeleton className="h-3 w-72" />
     </div>
   ))}
 </div>
@@ -220,7 +233,9 @@ Bloques `skeleton` repetidos con `Array.from`, uno por fila o entrada esperada:
 ## Estado de error
 
 ```tsx
-<div className="alert alert-error">{mensaje}</div>
+<Alert variant="destructive">
+  <AlertDescription>{mensaje}</AlertDescription>
+</Alert>
 ```
 
 ## Desviaciones conocidas de upstream
