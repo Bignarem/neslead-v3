@@ -29,8 +29,6 @@ describe("assertSignupAllowed", () => {
     // better-auth shows only an APIError's message; anything else reaches the
     // client as "Failed to create user".
     expect(error).toBeInstanceOf(APIError);
-    expect(error).toMatchObject({
-      message: expect.stringMatching(/invitación/),
-    });
+    expect(error instanceof APIError && error.message).toMatch(/invitación/);
   });
 });
