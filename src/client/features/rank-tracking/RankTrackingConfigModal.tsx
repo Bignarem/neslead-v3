@@ -44,6 +44,7 @@ import {
   type LocalScheduleTime,
 } from "./scheduleTime";
 import { parseDbTimestamp } from "@/client/lib/db-timestamp";
+import { isBillingActiveOnClient } from "@/shared/nes-features";
 
 type Props = {
   projectId: string;
@@ -323,7 +324,7 @@ function RankTrackingConfigModalContent({
                     />
                   )}
                 </form.AppField>
-                {values.devices === "both" && (
+                {values.devices === "both" && isBillingActiveOnClient() && (
                   <p className="flex items-start gap-1.5 text-xs text-info">
                     <Info className="mt-0.5 size-3.5 shrink-0" />
                     Tracking both devices uses 2x credits per keyword check
@@ -348,16 +349,22 @@ function RankTrackingConfigModalContent({
                   <field.SelectField
                     label="Search Depth"
                     items={DEPTH_ITEMS}
-                    description="10 pages is ~8x more expensive than 1 page"
+                    description={
+                      isBillingActiveOnClient()
+                        ? "10 pages is ~8x more expensive than 1 page"
+                        : undefined
+                    }
                   />
                 )}
               </form.AppField>
 
-              <CostEstimate
-                devices={values.devices}
-                serpDepth={values.serpDepth}
-                schedule={values.schedule}
-              />
+              {isBillingActiveOnClient() ? (
+                <CostEstimate
+                  devices={values.devices}
+                  serpDepth={values.serpDepth}
+                  schedule={values.schedule}
+                />
+              ) : null}
 
               <DialogFooter>
                 <Button

@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/client/components/ui/select";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
+import { isBillingActiveOnClient } from "@/shared/nes-features";
 import {
   WEEKDAYS,
   browserTimeZoneLabel,
@@ -141,7 +142,7 @@ export function ScheduleField({
           </FieldDescription>
         </>
       )}
-      {schedule === "daily" && (
+      {schedule === "daily" && isBillingActiveOnClient() && (
         <p className="flex items-start gap-1.5 text-xs text-warning">
           <Info className="mt-0.5 size-3.5 shrink-0" />
           Daily checks use 7x more credits than weekly

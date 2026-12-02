@@ -125,6 +125,9 @@ a alguien. Hay que abrir la bandera una sola vez, registrarse, y volver a cerrar
 5. **Verificar el correo.** Llega desde el remitente propio sobre `neslead.com` (Tarea 6b).
    Cómo saber que quedó bien: al hacer clic en el enlace del correo, la sesión queda iniciada
    y se ve el tablero con una organización ya creada — no debe redirigir a `/onboarding`.
+   **No pasar al paso 6 sin ver ese tablero.** La organización se crea en la primera entrada
+   con el registro abierto. Con el registro cerrado ya no se crea ninguna, y la cuenta se
+   queda en «Sin acceso» hasta que se vuelva a abrir y se entre otra vez.
 6. **Cerrar el registro otra vez.** En `.env.preview`, volver
    `INVITE_ONLY_SIGNUP=false` a `INVITE_ONLY_SIGNUP=true`.
 7. **Redesplegar de nuevo:**

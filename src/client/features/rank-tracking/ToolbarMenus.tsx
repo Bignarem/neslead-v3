@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { MoreHorizontal, Play, RefreshCw } from "lucide-react";
 import { ConfirmDialog } from "@/client/components/ConfirmDialog";
+import { isBillingActiveOnClient } from "@/shared/nes-features";
 import { Button } from "@/client/components/ui/button";
 import {
   DropdownMenu,
@@ -89,7 +90,8 @@ export function MoreMenu({
         >
           This fetches new volume, difficulty, and CPC for all{" "}
           {trackedKeywordCount} tracked keyword
-          {trackedKeywordCount !== 1 ? "s" : ""}. Each keyword uses credits.
+          {trackedKeywordCount !== 1 ? "s" : ""}.
+          {isBillingActiveOnClient() ? " Each keyword uses credits." : null}{" "}
           Rankings do not change.
         </ConfirmDialog>
       ) : null}
