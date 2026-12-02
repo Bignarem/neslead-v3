@@ -91,6 +91,9 @@ describe("sendHostedVerificationEmail", () => {
     expect(body.html).toContain(
       '<span style="color: #ffffff;">Confirmar correo</span>',
     );
+    expect(body.html).toContain(
+      '<meta name="color-scheme" content="light only">',
+    );
 
     assertNoThirdPartyProviderNamed(body.subject);
     assertNoThirdPartyProviderNamed(body.html);
@@ -159,12 +162,14 @@ describe("sendHostedInvitationEmail", () => {
       inviteUrl: "https://neslead.com/accept-invitation/inv1",
       organizationName: '<a href="https://evil.example">Entra aquí</a>',
       inviterName: "<b>Neudys</b>",
-      inviterEmail: "neudys@nesweb.net",
+      inviterEmail: '"<i>x</i>"@example.com',
     });
 
     const { html } = parseResendRequestBody(fetchMock.mock.calls[0][1]);
     expect(html).not.toContain('<a href="https://evil.example"');
     expect(html).not.toContain("<b>");
+    expect(html).not.toContain("<i>");
+    expect(html).toContain("&quot;&lt;i&gt;x&lt;/i&gt;&quot;@example.com");
     expect(html).toContain(
       "&lt;a href=&quot;https://evil.example&quot;&gt;Entra aquí&lt;/a&gt;",
     );
@@ -212,4 +217,14 @@ describe("who sends verification, reset and invitation emails", () => {
       ).toBeGreaterThan(0);
     },
   );
+
+  // NES: with no Loops key in the worker, loops.ts sends nothing. Read as
+  // text: the deploy script runs under alchemy, not in this test runtime.
+  it("the deploy forwards no LOOPS_* variable to the worker", () => {
+    const code = readFileSync("deploy/alchemy/alchemy.run.ts", "utf8")
+      .split("\n")
+      .filter((line) => !line.trim().startsWith("//"))
+      .join("\n");
+    expect(code).not.toContain("LOOPS_");
+  });
 });

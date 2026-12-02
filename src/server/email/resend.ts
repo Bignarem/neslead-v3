@@ -77,7 +77,15 @@ function renderEmail({
   buttonLabel: string;
   url: string;
 }) {
-  return `<div style="font-family: -apple-system, Helvetica, Arial, sans-serif; color: #1a1a1a; max-width: 480px; margin: 0 auto;">
+  // Light only: mail apps in dark mode otherwise recolour the text and leave
+  // the button label dark on the brand colour.
+  return `<!doctype html>
+<html><head>
+  <meta name="color-scheme" content="light only">
+  <meta name="supported-color-schemes" content="light only">
+  <style>:root { color-scheme: light only; supported-color-schemes: light only; }</style>
+</head><body style="margin: 0; background-color: #ffffff;">
+<div style="font-family: -apple-system, Helvetica, Arial, sans-serif; color: #1a1a1a; background-color: #ffffff; max-width: 480px; margin: 0 auto; padding: 24px;">
   <p>Hola,</p>
   <p>${intro}</p>
   <p style="text-align: center; margin: 32px 0;">
@@ -86,7 +94,8 @@ function renderEmail({
   <p>Si el botón no funciona, copia y pega este enlace en tu navegador:</p>
   <p><a href="${url}">${url}</a></p>
   <p>— El equipo de neslead</p>
-</div>`;
+</div>
+</body></html>`;
 }
 
 export async function sendHostedVerificationEmail({
