@@ -46,6 +46,9 @@
     "!.claude/**",
   ],
   "ignore": ["drizzle/remote-d1.config.ts"],
+  // neslead sends these emails through Resend; the upstream Loops functions stay
+  // so that upstream merges do not conflict.
+  "ignoreIssues": { "src/server/email/loops.ts": ["exports"] },
   // GitHub CLI, used by deploy:prod; installed system-wide, not via npm
   "ignoreBinaries": ["gh"],
   // Disable Drizzle plugin - it tries to load drizzle/sqlite.config.ts which imports cloudflare:workers

@@ -1,4 +1,4 @@
-export type LeadParaResumen = {
+type LeadParaResumen = {
   status: string;
   amountUsd: number | null;
   createdAt: string;

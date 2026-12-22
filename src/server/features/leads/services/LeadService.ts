@@ -8,14 +8,14 @@ import {
 } from "@/server/features/leads/services/resumen";
 import { AppError } from "@/server/lib/errors";
 
-export const ESTADOS = [
+const ESTADOS = [
   "nuevo",
   "contactado",
   "cotizado",
   "ganado",
   "perdido",
 ] as const;
-export type Estado = (typeof ESTADOS)[number];
+type Estado = (typeof ESTADOS)[number];
 
 async function getPortada(projectId: string): Promise<ResumenPortada> {
   const rows = await LeadRepository.listForProject(projectId, 1000);

@@ -3,7 +3,7 @@ import {
   isHostedServerAuthMode,
 } from "@/server/lib/runtime-env";
 
-export type BillingProvider = "none" | "autumn";
+type BillingProvider = "none" | "autumn";
 
 // Cobro de créditos. "none" ejecuta las consultas sin medir (equivale al
 // comportamiento self-host). "autumn" conserva el flujo de upstream. La fase 6
