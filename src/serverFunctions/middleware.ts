@@ -1,6 +1,10 @@
 import { createMiddleware } from "@tanstack/react-start";
 import { z } from "zod";
 import { AppError } from "@/server/lib/errors";
+import {
+  requireNesFeature,
+  type NesFeatureFlag,
+} from "@/server/lib/nes-features";
 import { errorHandlingMiddleware } from "@/middleware/errorHandling";
 import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import { ensureUserMiddleware } from "@/middleware/ensureUser";
@@ -39,6 +43,14 @@ export const requireAuthenticatedContext = [
     });
   }),
 ] as const;
+
+/** NOT_FOUND while the area neslead switches off with `flag` is off. */
+export function requireNesFeatureMiddleware(flag: NesFeatureFlag) {
+  return createMiddleware({ type: "function" }).server(async ({ next }) => {
+    await requireNesFeature(flag);
+    return next();
+  });
+}
 
 export const requireProjectContext = [
   createMiddleware({ type: "function" }).server(async ({ next, context }) => {

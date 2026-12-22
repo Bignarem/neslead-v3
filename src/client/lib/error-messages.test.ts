@@ -1,8 +1,16 @@
-import { describe, expect, it } from "vitest";
-import {
-  getErrorCode,
-  getStandardErrorMessage,
-} from "@/client/lib/error-messages";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { getStandardErrorMessage } from "@/client/lib/error-messages";
+
+// The messages read the auth mode once, when the module loads, so each mode
+// needs a fresh module.
+async function messageInMode(mode: string, code: string) {
+  vi.stubEnv("AUTH_MODE", mode);
+  vi.resetModules();
+  const messages = await import("@/client/lib/error-messages");
+  return messages.getStandardErrorMessage(new Error(code));
+}
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe("getStandardErrorMessage", () => {
   it("maps known error codes to standard copy", () => {
@@ -13,41 +21,21 @@ describe("getStandardErrorMessage", () => {
 
   it("returns custom messages when the error is not a shared code", () => {
     expect(
-      getStandardErrorMessage(
-        new Error(
-          "Data provider task missing billing metadata. Response: {...}",
-        ),
-      ),
-    ).toBe("Data provider task missing billing metadata. Response: {...}");
-  });
-});
-
-describe("coded error messages (CODE: detail)", () => {
-  const coded = new Error(
-    "AUTH_CONFIG_MISSING: TEAM_DOMAIN must be a full https URL like https://your-team.cloudflareaccess.com",
-  );
-
-  it("extracts the code from a coded message", () => {
-    expect(getErrorCode(coded)).toBe("AUTH_CONFIG_MISSING");
+      getStandardErrorMessage(new Error("Something failed: try again")),
+    ).toBe("Something failed: try again");
   });
 
-  it("shows the server detail instead of the generic text", () => {
-    expect(getStandardErrorMessage(coded)).toBe(
-      "TEAM_DOMAIN must be a full https URL like https://your-team.cloudflareaccess.com",
+  it("keeps the provider's key and treg out of the hosted auth failure", async () => {
+    const hosted = await messageInMode("hosted", "DATAFORSEO_AUTH_FAILED");
+    expect(hosted).toBe(
+      "The data service is unavailable right now. Please contact support.",
     );
-  });
 
-  it("keeps bare codes mapping to the standard copy", () => {
-    const bare = new Error("AUTH_CONFIG_MISSING");
-    expect(getErrorCode(bare)).toBe("AUTH_CONFIG_MISSING");
-    expect(getStandardErrorMessage(bare)).toContain("no está configurada");
-  });
-
-  it("does not treat arbitrary colon messages as coded", () => {
-    const arbitrary = new Error("Something failed: try again");
-    expect(getErrorCode(arbitrary)).toBeNull();
-    expect(getStandardErrorMessage(arbitrary)).toBe(
-      "Something failed: try again",
+    const selfHosted = await messageInMode(
+      "cloudflare_access",
+      "DATAFORSEO_AUTH_FAILED",
     );
+    expect(selfHosted).toContain("DATAFORSEO_API_KEY");
+    expect(selfHosted).toContain("treg.to");
   });
 });

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import {
@@ -85,6 +86,14 @@ describe("sendHostedVerificationEmail", () => {
     expect(body.subject).toBe("Confirma tu correo en neslead");
     expect(body.html).toContain("https://neslead.com/verify/abc123");
     expect(body.html.toLowerCase()).toContain("neslead");
+    // Some mail clients repaint link text in their own link colour; the label
+    // carries its own white so it stays readable on the brand button.
+    expect(body.html).toContain(
+      '<span style="color: #ffffff;">Confirmar correo</span>',
+    );
+    expect(body.html).toContain(
+      '<meta name="color-scheme" content="light only">',
+    );
 
     assertNoThirdPartyProviderNamed(body.subject);
     assertNoThirdPartyProviderNamed(body.html);
@@ -146,6 +155,25 @@ describe("sendHostedInvitationEmail", () => {
     assertNoThirdPartyProviderNamed(body.subject);
     assertNoThirdPartyProviderNamed(body.html);
   });
+
+  it("escapes the names a member typed, so they cannot add a link", async () => {
+    await sendHostedInvitationEmail({
+      email: "nuevo@example.com",
+      inviteUrl: "https://neslead.com/accept-invitation/inv1",
+      organizationName: '<a href="https://evil.example">Entra aquí</a>',
+      inviterName: "<b>Neudys</b>",
+      inviterEmail: '"<i>x</i>"@example.com',
+    });
+
+    const { html } = parseResendRequestBody(fetchMock.mock.calls[0][1]);
+    expect(html).not.toContain('<a href="https://evil.example"');
+    expect(html).not.toContain("<b>");
+    expect(html).not.toContain("<i>");
+    expect(html).toContain("&quot;&lt;i&gt;x&lt;/i&gt;&quot;@example.com");
+    expect(html).toContain(
+      "&lt;a href=&quot;https://evil.example&quot;&gt;Entra aquí&lt;/a&gt;",
+    );
+  });
 });
 
 describe("error propagation", () => {
@@ -160,5 +188,43 @@ describe("error propagation", () => {
         confirmationUrl: "https://neslead.com/verify/abc123",
       }),
     ).rejects.toThrow();
+  });
+});
+
+// An upstream merge can put these two back on Loops' senders, and without
+// LOOPS_API_KEY in the worker those emails would stop arriving silently.
+describe("who sends verification, reset and invitation emails", () => {
+  const namesImportedFrom = (file: string, module: string) =>
+    [
+      ...readFileSync(file, "utf8").matchAll(
+        /import\s*\{([^}]*)\}\s*from\s*"([^"]+)"/g,
+      ),
+    ]
+      .filter((match) => match[2] === module)
+      .flatMap((match) => match[1].split(",").map((name) => name.trim()))
+      .filter(Boolean);
+
+  it.each(["src/lib/auth.ts", "src/serverFunctions/organization.ts"])(
+    "%s imports them from resend.ts, not from loops.ts",
+    (file) => {
+      expect(
+        namesImportedFrom(file, "@/server/email/loops").filter(
+          (name) => name !== "upsertHostedSignupContact",
+        ),
+      ).toEqual([]);
+      expect(
+        namesImportedFrom(file, "@/server/email/resend").length,
+      ).toBeGreaterThan(0);
+    },
+  );
+
+  // NES: with no Loops key in the worker, loops.ts sends nothing. Read as
+  // text: the deploy script runs under alchemy, not in this test runtime.
+  it("the deploy forwards no LOOPS_* variable to the worker", () => {
+    const code = readFileSync("deploy/alchemy/alchemy.run.ts", "utf8")
+      .split("\n")
+      .filter((line) => !line.trim().startsWith("//"))
+      .join("\n");
+    expect(code).not.toContain("LOOPS_");
   });
 });

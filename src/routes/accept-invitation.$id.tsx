@@ -1,14 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
+import { Spinner } from "@/client/components/Spinner";
+import { Alert, AlertDescription } from "@/client/components/ui/alert";
+import { Button } from "@/client/components/ui/button";
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { AuthPageCard, AuthPageShell } from "@/client/features/auth/AuthPage";
+import { clearLastProjectId } from "@/client/lib/active-project";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient, signOutAndRedirect, useSession } from "@/lib/auth-client";
-import { isHostedClientAuthMode } from "@/lib/auth-mode";
+import { usesBetterAuthClient } from "@/lib/auth-mode";
+import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/accept-invitation/$id")({
+  head: () => pageHead("Aceptar invitación"),
   beforeLoad: () => {
-    if (!isHostedClientAuthMode()) {
+    if (!usesBetterAuthClient()) {
       throw notFound();
     }
   },
@@ -21,7 +27,9 @@ function AcceptInvitationPage() {
 
   return (
     <AuthPageShell>
-      {isSessionPending ? null : session?.user ? (
+      {isSessionPending ? (
+        <Spinner />
+      ) : session?.user ? (
         <InvitationCard invitationId={id} userEmail={session.user.email} />
       ) : (
         <SignedOutInvitationCard invitationId={id} />
@@ -38,25 +46,28 @@ function SignedOutInvitationCard({ invitationId }: { invitationId: string }) {
 
   return (
     <AuthPageCard title="Te invitaron">
-      <p className="text-sm text-base-content/70">
-        Te invitaron a unirte a una organización en neslead. Inicia sesión con
-        el correo que recibió la invitación para aceptarla.
+      <p className="text-sm text-muted-foreground">
+        Te invitaron a unirte a una organización en neslead. Para aceptar,
+        inicia sesión con el correo que recibió la invitación o crea una cuenta
+        con ese correo.
       </p>
       <div className="space-y-2">
-        <Link
-          to="/sign-up"
-          search={{ redirect }}
-          className="btn btn-soft w-full"
+        <Button
+          nativeButton={false}
+          render={<Link to="/sign-up" search={{ redirect }} />}
+          variant="secondary"
+          className="w-full"
         >
           Crear cuenta
-        </Link>
-        <Link
-          to="/sign-in"
-          search={{ redirect }}
-          className="btn btn-ghost w-full"
+        </Button>
+        <Button
+          nativeButton={false}
+          render={<Link to="/sign-in" search={{ redirect }} />}
+          variant="ghost"
+          className="w-full"
         >
           Iniciar sesión
-        </Link>
+        </Button>
       </div>
     </AuthPageCard>
   );
@@ -69,7 +80,9 @@ function InvitationCard({
   invitationId: string;
   userEmail: string;
 }) {
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingAction, setPendingAction] = useState<
+    "accept" | "decline" | null
+  >(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [declined, setDeclined] = useState(false);
 
@@ -89,7 +102,7 @@ function InvitationCard({
 
   async function handleAccept() {
     setActionError(null);
-    setIsSubmitting(true);
+    setPendingAction("accept");
     try {
       const accepted = await authClient.organization.acceptInvitation({
         invitationId,
@@ -98,29 +111,33 @@ function InvitationCard({
         setActionError(
           accepted.error.message || "No pudimos aceptar la invitación.",
         );
-        setIsSubmitting(false);
+        setPendingAction(null);
         return;
       }
 
       // Accepting updates the session row but not the session cookie cache;
       // setActive refreshes the cookie so the app opens in the joined org
-      // immediately instead of after the cache expires.
-      await authClient.organization.setActive({
-        organizationId: accepted.data.invitation.organizationId,
-      });
+      // immediately instead of after the cache expires. The invitation is
+      // already accepted here, so a failed refresh must not report otherwise.
+      await authClient.organization
+        .setActive({
+          organizationId: accepted.data.invitation.organizationId,
+        })
+        .catch(() => undefined);
       captureClientEvent("team:invitation_accept");
-      // Full navigation: every cached query in this tab belongs to the old
-      // workspace.
+      // Full navigation: every cached query in this tab, and the remembered
+      // project, belong to the old workspace.
+      clearLastProjectId();
       window.location.assign("/");
     } catch {
       setActionError("No pudimos aceptar la invitación. Intenta de nuevo.");
-      setIsSubmitting(false);
+      setPendingAction(null);
     }
   }
 
   async function handleDecline() {
     setActionError(null);
-    setIsSubmitting(true);
+    setPendingAction("decline");
     try {
       const result = await authClient.organization.rejectInvitation({
         invitationId,
@@ -129,14 +146,14 @@ function InvitationCard({
         setActionError(
           result.error.message || "No pudimos rechazar la invitación.",
         );
-        setIsSubmitting(false);
+        setPendingAction(null);
         return;
       }
       captureClientEvent("team:invitation_decline");
       setDeclined(true);
     } catch {
       setActionError("No pudimos rechazar la invitación. Intenta de nuevo.");
-      setIsSubmitting(false);
+      setPendingAction(null);
     }
   }
 
@@ -144,7 +161,7 @@ function InvitationCard({
     return (
       <AuthPageCard title="Comprobando la invitación...">
         <div className="flex justify-center py-4">
-          <span className="loading loading-spinner loading-md" />
+          <Spinner />
         </div>
       </AuthPageCard>
     );
@@ -153,23 +170,24 @@ function InvitationCard({
   if (invitationQuery.isError) {
     return (
       <AuthPageCard title="Invitación no disponible">
-        <p className="text-sm text-base-content/70">
-          Esta invitación puede haber vencido, haberse cancelado, o ser para un
+        <p className="text-sm text-muted-foreground">
+          Esta invitación puede haber vencido, haberse cancelado o ser para un
           correo distinto. Iniciaste sesión como{" "}
           <span className="font-medium" data-ph-mask>
             {userEmail}
           </span>
           .
         </p>
-        <p className="text-sm text-base-content/70">
+        <p className="text-sm text-muted-foreground">
           Si la invitación se envió a otro correo, cierra sesión y vuelve a
           entrar con ese correo. Si no, pide a tu compañero que envíe una
           invitación nueva.
         </p>
         <div className="space-y-2">
-          <button
+          <Button
             type="button"
-            className="btn btn-soft w-full"
+            variant="secondary"
+            className="w-full"
             onClick={() => {
               // Signs out, then lands on sign-in with a redirect back to this
               // invitation (staying signed in would bounce straight back here).
@@ -177,10 +195,15 @@ function InvitationCard({
             }}
           >
             Usar otra cuenta
-          </button>
-          <Link to="/" className="btn btn-ghost w-full">
+          </Button>
+          <Button
+            nativeButton={false}
+            render={<Link to="/" />}
+            variant="ghost"
+            className="w-full"
+          >
             Ir al panel
-          </Link>
+          </Button>
         </div>
       </AuthPageCard>
     );
@@ -189,23 +212,28 @@ function InvitationCard({
   if (declined) {
     return (
       <AuthPageCard title="Invitación rechazada">
-        <p className="text-sm text-base-content/70">
+        <p className="text-sm text-muted-foreground">
           Rechazaste la invitación para unirte a{" "}
           <span className="font-medium">
             {invitationQuery.data.organizationName}
           </span>
           .
         </p>
-        <Link to="/" className="btn btn-ghost w-full">
+        <Button
+          nativeButton={false}
+          render={<Link to="/" />}
+          variant="ghost"
+          className="w-full"
+        >
           Ir al panel
-        </Link>
+        </Button>
       </AuthPageCard>
     );
   }
 
   return (
     <AuthPageCard title="Unirse a la organización">
-      <p className="text-sm text-base-content/70">
+      <p className="text-sm text-muted-foreground">
         <span className="font-medium" data-ph-mask>
           {invitationQuery.data.inviterEmail}
         </span>{" "}
@@ -215,24 +243,32 @@ function InvitationCard({
         </span>{" "}
         en neslead.
       </p>
-      {actionError ? <p className="text-sm text-error">{actionError}</p> : null}
+      {actionError ? (
+        <Alert variant="destructive">
+          <AlertDescription>{actionError}</AlertDescription>
+        </Alert>
+      ) : null}
       <div className="space-y-2">
-        <button
+        <Button
           type="button"
-          className="btn btn-soft w-full"
-          disabled={isSubmitting}
+          variant="secondary"
+          className="w-full"
+          pending={pendingAction === "accept"}
+          disabled={pendingAction !== null}
           onClick={() => void handleAccept()}
         >
-          {isSubmitting ? "Uniéndote..." : "Aceptar invitación"}
-        </button>
-        <button
+          {pendingAction === "accept" ? "Uniéndote..." : "Aceptar invitación"}
+        </Button>
+        <Button
           type="button"
-          className="btn btn-ghost w-full"
-          disabled={isSubmitting}
+          variant="ghost"
+          className="w-full"
+          pending={pendingAction === "decline"}
+          disabled={pendingAction !== null}
           onClick={() => void handleDecline()}
         >
-          Rechazar
-        </button>
+          {pendingAction === "decline" ? "Rechazando..." : "Rechazar"}
+        </Button>
       </div>
     </AuthPageCard>
   );

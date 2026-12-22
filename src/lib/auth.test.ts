@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getAuth, hasBetterAuthConfig } from "@/lib/auth";
 
 type MockAuthEnv = {
   AUTH_MODE?: string;
@@ -10,19 +11,30 @@ type MockAuthEnv = {
   TURNSTILE_SECRET_KEY?: string;
   RESEND_API_KEY?: string;
   BYPASS_EMAIL_VERIFICATION?: string;
+  INVITE_ONLY_SIGNUP?: string;
 };
 
 const mockEnv = vi.hoisted(() => ({}) as MockAuthEnv);
 
-vi.mock("cloudflare:workers", () => ({ env: mockEnv }));
+vi.mock("cloudflare:workers", () => ({
+  env: mockEnv,
+  waitUntil: () => undefined,
+}));
+
+const authRepository = vi.hoisted(() => ({
+  hasPendingInvitationForEmail: vi.fn(),
+}));
+vi.mock("@/server/auth/repositories/AuthRepository", () => ({
+  AuthRepository: authRepository,
+}));
 
 // Google login is optional in hosted mode (see src/lib/auth.ts,
 // getGoogleSocialProviderConfig) — these baseline values are the rest of
-// what hasHostedAuthConfig() requires, so each test only has to vary the
+// what hasBetterAuthConfig() requires, so each test only has to vary the
 // one thing it's checking.
 function resetEnvToHostedBaseline() {
-  for (const key of Object.keys(mockEnv) as (keyof MockAuthEnv)[]) {
-    delete mockEnv[key];
+  for (const key of Object.keys(mockEnv)) {
+    Reflect.deleteProperty(mockEnv, key);
   }
   Object.assign(mockEnv, {
     AUTH_MODE: "hosted",
@@ -36,21 +48,24 @@ beforeEach(() => {
   resetEnvToHostedBaseline();
 });
 
-describe("getSocialProviders", () => {
+describe("Google sign-in", () => {
+  // getAuth() builds its instance once per module and keeps it, so each case
+  // needs a fresh module to read the Google credentials it sets.
+  async function socialProviders() {
+    vi.resetModules();
+    const fresh = await import("@/lib/auth");
+    return fresh.getAuth().options.socialProviders;
+  }
+
   it("has no google provider when Google credentials are absent", async () => {
-    const { getSocialProviders } = await import("@/lib/auth");
-    expect(getSocialProviders()).not.toHaveProperty("google");
+    expect(await socialProviders()).not.toHaveProperty("google");
   });
 
   it("configures the google provider when both Google credentials are present", async () => {
     mockEnv.GOOGLE_CLIENT_ID = "client-id";
     mockEnv.GOOGLE_CLIENT_SECRET = "client-secret";
 
-    const { getSocialProviders } = await import("@/lib/auth");
-    const providers = getSocialProviders();
-
-    expect(providers).toHaveProperty("google");
-    expect(providers.google).toMatchObject({
+    expect((await socialProviders())?.google).toMatchObject({
       clientId: "client-id",
       clientSecret: "client-secret",
     });
@@ -59,38 +74,73 @@ describe("getSocialProviders", () => {
   it("omits the provider when only one of the two Google credentials is set", async () => {
     mockEnv.GOOGLE_CLIENT_ID = "client-id";
 
-    const { getSocialProviders } = await import("@/lib/auth");
-    expect(getSocialProviders()).not.toHaveProperty("google");
+    expect(await socialProviders()).not.toHaveProperty("google");
   });
 });
 
-describe("hasHostedAuthConfig", () => {
-  it("is true without Google credentials — Google is optional, not required", async () => {
-    const { hasHostedAuthConfig } = await import("@/lib/auth");
-    expect(hasHostedAuthConfig()).toBe(true);
+describe("hasBetterAuthConfig", () => {
+  it("is true without Google credentials — Google is optional, not required", () => {
+    expect(hasBetterAuthConfig()).toBe(true);
   });
 
-  it("is true with Google credentials too — presence doesn't change the other requirements", async () => {
+  it("is true with Google credentials too — presence doesn't change the other requirements", () => {
     mockEnv.GOOGLE_CLIENT_ID = "client-id";
     mockEnv.GOOGLE_CLIENT_SECRET = "client-secret";
 
-    const { hasHostedAuthConfig } = await import("@/lib/auth");
-    expect(hasHostedAuthConfig()).toBe(true);
+    expect(hasBetterAuthConfig()).toBe(true);
   });
 
-  it("is false without Turnstile — that stays required even though Google no longer is", async () => {
+  it("is false without Turnstile — that stays required even though Google no longer is", () => {
     // A runtime site key with no matching secret fails hasHostedTurnstileConfig
     // closed (src/lib/auth-turnstile.ts) — the same case its own test covers.
     mockEnv.TURNSTILE_SITE_KEY = "site-key";
 
-    const { hasHostedAuthConfig } = await import("@/lib/auth");
-    expect(hasHostedAuthConfig()).toBe(false);
+    expect(hasBetterAuthConfig()).toBe(false);
   });
 
-  it("is false without an email path either", async () => {
+  it("is false without an email path either", () => {
     delete mockEnv.RESEND_API_KEY;
 
-    const { hasHostedAuthConfig } = await import("@/lib/auth");
-    expect(hasHostedAuthConfig()).toBe(false);
+    expect(hasBetterAuthConfig()).toBe(false);
+  });
+});
+
+describe("user.create.before hook", () => {
+  async function runHook(authMode: string) {
+    mockEnv.AUTH_MODE = authMode;
+    const before = getAuth().options.databaseHooks?.user?.create?.before;
+    if (!before) throw new Error("user.create.before is not wired");
+    return before(
+      {
+        id: "u1",
+        name: "x",
+        email: "nobody@example.com",
+        emailVerified: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      null,
+    );
+  }
+
+  beforeEach(() => {
+    authRepository.hasPendingInvitationForEmail.mockResolvedValue(false);
+    mockEnv.INVITE_ONLY_SIGNUP = "true";
+  });
+
+  it("refuses a sign-up without invitation when INVITE_ONLY_SIGNUP=true", async () => {
+    await expect(runHook("hosted")).rejects.toThrow(/invitación/);
+    expect(authRepository.hasPendingInvitationForEmail).toHaveBeenCalledWith(
+      "nobody@example.com",
+    );
+  });
+
+  it("treats an unset INVITE_ONLY_SIGNUP as invite-only", async () => {
+    delete mockEnv.INVITE_ONLY_SIGNUP;
+    await expect(runHook("hosted")).rejects.toThrow(/invitación/);
+  });
+
+  it("runs before the non-hosted early return too", async () => {
+    await expect(runHook("password")).rejects.toThrow(/invitación/);
   });
 });

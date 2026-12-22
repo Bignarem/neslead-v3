@@ -2,11 +2,24 @@ import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 
 // Remitente propio de correo transaccional (T6b). Sustituye a loops.ts para
 // que ningún correo que ve el destinatario lleve el nombre de un proveedor
-// externo: la marca blanca es regla dura del proyecto. loops.ts no se toca,
-// queda como el archivo de upstream sin usar.
+// externo: la marca blanca es regla dura del proyecto. Verificación, reseteo e
+// invitación salen de aquí. loops.ts sigue en uso por upstream (el contacto
+// del alta en auth.ts, product-updates, las bajas y los correos de primera
+// auditoría), pero el worker ya no recibe ninguna LOOPS_* (dataEnv de
+// deploy/alchemy/alchemy.run.ts), así que esos caminos no envían nada.
 const RESEND_API_URL = "https://api.resend.com/emails";
 const DEFAULT_FROM = "neslead <no-reply@neslead.com>";
 const BRAND_COLOR = "#6D4AFF";
+
+// Los nombres de la persona y de la organización los escribe el cliente.
+function escapeHtml(text: string) {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
 
 export async function hasResendEmailConfig(): Promise<boolean> {
   return Boolean(await getOptionalEnvValue("RESEND_API_KEY"));
@@ -64,16 +77,25 @@ function renderEmail({
   buttonLabel: string;
   url: string;
 }) {
-  return `<div style="font-family: -apple-system, Helvetica, Arial, sans-serif; color: #1a1a1a; max-width: 480px; margin: 0 auto;">
+  // Light only: mail apps in dark mode otherwise recolour the text and leave
+  // the button label dark on the brand colour.
+  return `<!doctype html>
+<html><head>
+  <meta name="color-scheme" content="light only">
+  <meta name="supported-color-schemes" content="light only">
+  <style>:root { color-scheme: light only; supported-color-schemes: light only; }</style>
+</head><body style="margin: 0; background-color: #ffffff;">
+<div style="font-family: -apple-system, Helvetica, Arial, sans-serif; color: #1a1a1a; background-color: #ffffff; max-width: 480px; margin: 0 auto; padding: 24px;">
   <p>Hola,</p>
   <p>${intro}</p>
   <p style="text-align: center; margin: 32px 0;">
-    <a href="${url}" style="background-color: ${BRAND_COLOR}; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; display: inline-block; font-weight: bold;">${buttonLabel}</a>
+    <a href="${url}" style="background-color: ${BRAND_COLOR}; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; display: inline-block; font-weight: bold;"><span style="color: #ffffff;">${buttonLabel}</span></a>
   </p>
   <p>Si el botón no funciona, copia y pega este enlace en tu navegador:</p>
   <p><a href="${url}">${url}</a></p>
   <p>— El equipo de neslead</p>
-</div>`;
+</div>
+</body></html>`;
 }
 
 export async function sendHostedVerificationEmail({
@@ -111,7 +133,7 @@ export async function sendHostedInvitationEmail({
     to: email,
     subject: "Te invitaron a neslead",
     html: renderEmail({
-      intro: `${inviterName} (${inviterEmail}) te invitó a unirte a ${organizationName} en neslead.`,
+      intro: `${escapeHtml(inviterName)} (${escapeHtml(inviterEmail)}) te invitó a unirte a ${escapeHtml(organizationName)} en neslead.`,
       buttonLabel: "Aceptar invitación",
       url: inviteUrl,
     }),

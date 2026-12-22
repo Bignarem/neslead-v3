@@ -1,6 +1,8 @@
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
+import { AppError } from "@/server/lib/errors";
+import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { markDubReferredOrganization } from "@/server/referrals/dub";
-import { slugify, toHex } from "./org-slug";
+import { toHex } from "./org-slug";
 
 type HostedUser = {
   id: string;
@@ -23,11 +25,12 @@ function getDefaultHostedOrganizationName(user: HostedUser) {
   return `${name}'s organization`;
 }
 
+// Keyed on the user id alone, never the editable display name: the slug is
+// unique, so a second default organization for the same user fails. A user
+// who hands their org to someone else and leaves would otherwise get a fresh
+// org, and a fresh free-plan credit grant, on every sign-in after a rename.
 function getDefaultHostedOrganizationSlug(user: HostedUser) {
-  const slugSource =
-    user.name?.trim() || user.email.split("@")[0] || "organization";
-  const suffix = toHex(user.id).slice(0, 12);
-  return `${slugify(slugSource)}-${suffix}`;
+  return `org-${toHex(user.id)}`;
 }
 
 async function getHostedUser(userId: string) {
@@ -129,6 +132,13 @@ async function repairDubReferralPin(userId: string) {
   await markDubReferredOrganization(userId);
 }
 
+// NES: with invite-only signup nobody gets a workspace of their own. A user
+// without a membership joins through their invitation or has no access, so
+// signing up with an invited email and skipping the invite mints nothing.
+async function isInviteOnlySignup() {
+  return (await getOptionalEnvValue("INVITE_ONLY_SIGNUP")) !== "false";
+}
+
 // Picks the org a hosted user should be working in: their last-active org if
 // they still belong to it, else their most recently joined org (so a fresh
 // invite acceptance beats the signup-minted personal organization), else a
@@ -143,27 +153,13 @@ export async function resolveActiveHostedOrganization(
     await repairDubReferralPin(userId);
     return existing;
   }
+  if (await isInviteOnlySignup()) throw new AppError("NO_ORGANIZATION");
   const created = await createActiveHostedOrganization(
     userId,
     createOrganization,
   );
   await repairDubReferralPin(userId);
   return created;
-}
-
-// Same as resolveActiveHostedOrganization, but never mints a default
-// organization. Used by API-key authentication: a user with no memberships has
-// no org to bill or authorize, so credentials should be rejected instead of
-// silently spinning up a new workspace.
-export async function resolveExistingActiveHostedOrganization(
-  userId: string,
-): Promise<ActiveHostedOrganization | null> {
-  const existing = await findExistingActiveOrganization(userId);
-  if (!existing) {
-    return null;
-  }
-  await repairDubReferralPin(userId);
-  return existing;
 }
 
 // Sign-in (session-create hook) variant: same resolution, except a user with
@@ -183,6 +179,7 @@ export async function resolveSignInHostedOrganization(
     return existing;
   }
 
+  if (await isInviteOnlySignup()) return null;
   const hostedUser = await getHostedUser(userId);
   if (await AuthRepository.hasPendingInvitationForEmail(hostedUser.email)) {
     return null;

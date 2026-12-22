@@ -5,7 +5,7 @@ Fork de every-app/open-seo. Diseño y plan en el centro de mando:
 
 Repo: `Bignarem/neslead-v3`. El nombre `neslead` lo ocupa todavía el CRM anterior; se libera en el cutover de la fase 9.
 
-- Etiqueta base de upstream: v0.1.7
+- Etiqueta base de upstream: v0.1.32 (2026-11-30). Upstream queda congelado hasta el paso 10 del plan de migración.
 - Lo propio vive en `src/*/features/<nombre>` y `src/db/nes.schema.ts`.
 - Archivos de upstream que tocamos: `docs/nes/parches-upstream.md`.
 - Cómo actualizar desde upstream: `docs/nes/actualizar-upstream.md`.
